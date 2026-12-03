@@ -51,7 +51,7 @@ a{color:var(--blue)}
 <h2 id="setup">1. 任务与设置</h2>
 <table>
 <tr><td>任务</td><td style="text-align:left">CarlaAir（CARLA + AirSim）里无人机用机载相机跟踪一辆车，文字指令指定距离档（near / mid / far）</td></tr>
-<tr><td>模型</td><td style="text-align:left">π0.5（PaliGemma 3B + 300M 动作专家），输入 = 当前帧 + 3 帧历史（间隔 0.2 s）+ 指令 + state（自身速度 3 维 + 偏航率），输出 = 25 步 × [dx, dy, dz, yaw] 动作块（≈1 s）</td></tr>
+<tr><td>模型</td><td style="text-align:left">π0.5（PaliGemma 3B + 300M 动作专家）+ 压缩时序：输入 = 当前帧 + 3 帧历史（间隔 0.2 s）+ 指令 + state（自身速度 3 维 + 偏航率），输出 = 25 步 × [dx, dy, dz, yaw] 动作块（≈1 s）。下文"基线"均指这个带时序的 π0.5（pi05_cair_v1）；纯单帧 π0.5 尚未训练，计划作为消融补上</td></tr>
 <tr><td>训练数据</td><td style="text-align:left">我们自采：Town02 / 05 / 10 × near / mid / far 共 9 库，1,023 集，27.6 万帧，5 fps；目标车交通管理器驾驶、限速 −40%、闯红灯，均速 5.1 m/s，95% 帧在 2–8 m/s；无人机专家平滑跟随、<b>无扰动</b></td></tr>
 <tr><td>训练配置</td><td style="text-align:left">单卡 A100-80G，batch 32，30000 步，lr 1.2e-4 cosine，warmup 1000，EMA 0.999，bf16；所有模型共用同一份 norm_stats</td></tr>
 <tr><td>指标</td><td style="text-align:left"><b>ATF</b> = 平均跟踪步数（每集上限 500 步，0.2 s/步）；<b>SR</b> = 跟满 200 步的集占比。失败判据：目标离光轴 &gt; 68° 或斜距越界，连续 15 帧</td></tr>
@@ -60,7 +60,7 @@ a{color:var(--blue)}
 <h2 id="models">2. 训了哪些模型</h2>
 <table>
 <tr><th>模型</th><th>数据</th><th>与基线的差别</th><th>目的</th><th>状态</th></tr>
-<tr><td>pi05_cair_v1（基线）</td><td>9 库</td><td>—</td><td>复现</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>pi05_cair_v1（基线）</td><td>9 库</td><td><b>= π0.5 + 压缩时序</b>：当前帧 + 3 帧历史（间隔 0.2 s）+ 指令 + state，无辅助头。即原作者论文的 "π0.5 + history, w/o aux head" 配置，在我们数据上训</td><td>复现 / 所有对比的基准</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_cair_jepa_v1</td><td>9 库</td><td>+ JEPA 辅助损失：64 个未来 token 预测 1 s 后画面的 V-JEPA 2 表征，λ=0.1</td><td>逼模型理解场景动态</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_cair_sdrop_v1</td><td>9 库</td><td>训练时 50% 样本 state 置零；评测照常给 state</td><td>削弱 state 捷径</td><td><span class="tag done">固定 50 已评</span></td></tr>
 <tr><td>pi05_cair_fdyn_v1</td><td>9 库 + future_rel 列</td><td>+ 辅助头预测目标车 0.4 s / 1 s 后相对位移（看不到 state），Huber，λ=0.1</td><td>逼视觉编码目标运动</td><td><span class="tag run">修正推理 9 格跑中</span></td></tr>
