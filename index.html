@@ -39,13 +39,14 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-11-28 · 9 格配对评测跑中，预计 11-30 补齐</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-02 · fdyn / JEPA 修正推理的 9 格重评跑中，纯视觉模型训练中</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#models">2 训了哪些模型</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
 </div>
 
-<div class="key"><b>一句话</b>：π0.5 基线在 CarlaAir 上已能跟车（瞬移口径三城均 SR 39–67%），但失败根源是动作"抄自身速度 state"而不看图。我们在同一份数据上试了三种训练侧改法——JEPA 画面预测、state dropout、目标运动辅助头——<b>没有一个超过基线</b>；诊断表明视觉里已经有足够准的目标运动信息（预测误差 0.3 m），但在匀速跟车数据上抄 state 本来就是对的，模型没有理由改用视觉。<b>瓶颈在数据难度</b>，下一步是变速/起停目标车数据。</div>
+<div class="key"><b>一句话</b>：π0.5 基线在 CarlaAir 上已能跟车（瞬移口径三城均 SR 39–67%），但失败根源是动作"抄自身速度 state"而不看图。我们在同一份数据上试了三种训练侧改法——JEPA 画面预测、state dropout、目标运动辅助头——<b>没有一个超过基线</b>；诊断表明视觉里已经有足够准的目标运动信息（预测误差 0.3 m），但在匀速跟车数据上抄 state 本来就是对的，模型没有理由改用视觉。<b>瓶颈在数据难度</b>，下一步是变速/起停目标车数据。<br><br>
+<b>12-02 更新</b>：排查"fdyn 为何比基线还差"时发现一个推理侧 bug——训练时 64 个未来 token 接在前缀末尾，推理时去掉了，动作 token 的 RoPE 位置整体前移 64。修正后（推理也带上未来 token）fdyn 固定 50 从 168/30% 回到 <b>226/50%</b>（基线 223/46%）。JEPA 和 fdyn 之前所有闭环数字都受此影响，正在重评；结论"辅助头有害"撤回，目前是"≈ 基线"。</div>
 
 <h2 id="setup">1. 任务与设置</h2>
 <table>
@@ -62,12 +63,12 @@ a{color:var(--blue)}
 <tr><td>pi05_cair_v1（基线）</td><td>9 库</td><td>—</td><td>复现</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_cair_jepa_v1</td><td>9 库</td><td>+ JEPA 辅助损失：64 个未来 token 预测 1 s 后画面的 V-JEPA 2 表征，λ=0.1</td><td>逼模型理解场景动态</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_cair_sdrop_v1</td><td>9 库</td><td>训练时 50% 样本 state 置零；评测照常给 state</td><td>削弱 state 捷径</td><td><span class="tag done">固定 50 已评</span></td></tr>
-<tr><td>pi05_cair_fdyn_v1</td><td>9 库 + future_rel 列</td><td>+ 辅助头预测目标车 0.4 s / 1 s 后相对位移（看不到 state），Huber，λ=0.1</td><td>逼视觉编码目标运动</td><td><span class="tag run">固定 50 跑中</span></td></tr>
+<tr><td>pi05_cair_fdyn_v1</td><td>9 库 + future_rel 列</td><td>+ 辅助头预测目标车 0.4 s / 1 s 后相对位移（看不到 state），Huber，λ=0.1</td><td>逼视觉编码目标运动</td><td><span class="tag run">修正推理 9 格跑中</span></td></tr>
 <tr><td>pi05_cair_t02_v1</td><td>仅 Town02 三库</td><td>数据子集</td><td>与同事数据公平对照</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert_t02_v1</td><td>同事带扰动 Town02</td><td>数据不同</td><td>扰动数据能否破捷径</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert_t02_jepa_v1</td><td>同事扰动 + JEPA</td><td>—</td><td>—</td><td><span class="tag">训完未评</span></td></tr>
 <tr><td>pi05_peer_v1</td><td>行人 / 自行车（带扰动）</td><td>目标不同</td><td>对齐论文行人结果</td><td><span class="tag">部分评</span></td></tr>
-<tr><td>pi05_cair_nostate_v1（计划 C）</td><td>9 库</td><td>训练与推理都不给 state（纯视觉）</td><td>视觉能否独立跟车</td><td><span class="tag">等 GPU</span></td></tr>
+<tr><td>pi05_cair_nostate_v1（C）</td><td>9 库</td><td>训练与推理都不给 state（纯视觉，state_dropout=1.0）</td><td>视觉能否独立跟车</td><td><span class="tag run">训练中，12-04</span></td></tr>
 </table>
 
 <h2 id="protocol">3. 评测口径</h2>
@@ -98,11 +99,22 @@ a{color:var(--blue)}
 <tr><td>基线</td><td>223</td><td>46%</td><td>—</td></tr>
 <tr><td>+JEPA</td><td>205</td><td>42%</td><td>−18 / −4</td></tr>
 <tr><td>sdrop（state dropout 0.5）</td><td>167</td><td>28%</td><td class="neg">−56 / −18</td></tr>
-<tr><td>fdyn（22 / 50 集中间值）</td><td>170</td><td>32%</td><td class="neg">−53 / −14（未完）</td></tr>
+<tr><td>fdyn，旧推理（位置错位）</td><td>168</td><td>30%</td><td class="neg">−55 / −16</td></tr>
+<tr class="hi"><td>fdyn，修正推理（带未来 token）</td><td>226</td><td>50%</td><td class="pos">+3 / +4</td></tr>
 </table>
-<p class="note">注意：每个模型只训了一次，训练随机性（换 seed 再训）对闭环的影响尚未测量，可能达到 10–20 点。sdrop/fdyn 与基线的差距在这之前不能当定论。</p>
+<p class="note">JEPA 行同样是旧推理下的数字，修正版重评中。每个模型只训了一次，训练随机性（换 seed 再训）对闭环的影响尚未测量，±5 点以内的差别不作解读。</p>
 
-<h3>4.3 执行折扣阶梯（基线，同 50 场景）</h3>
+<h3>4.3 固定 seed 9 格配对（每格 20 集，seed 1000–1019，ATF / SR%）</h3>
+<table>
+<tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
+<tr><td>基线</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
+<tr><td>sdrop</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
+<tr><td>fdyn 旧推理</td><td>129/15</td><td>213/50</td><td>165/20</td><td>142/20</td><td>245/50</td><td>135/15</td><td>223/45</td><td>330/75</td><td>255/65</td><td><b>204 / 39</b></td></tr>
+<tr><td>fdyn 修正 / JEPA 修正</td><td colspan="10" class="note">重评中（12-03 出）</td></tr>
+</table>
+<p>sdrop ≈ 基线；fdyn 旧推理系统性偏低（9 格里 8 格），失败形态是"直路飞慢"变多（Town05 near 13/20 vs 基线 8/20）——这正是推理位置错位导致输出偏保守的表现。基线在固定 seed 上 266/58，与随机场景的 255/54 一致。</p>
+
+<h3>4.4 执行折扣阶梯（基线，同 50 场景）</h3>
 <table>
 <tr><th>组</th><th>决策来源</th><th>执行</th><th>ATF / SR</th><th>说明</th></tr>
 <tr><td>A</td><td>专家控制器</td><td>真飞</td><td>500 / 100</td><td>上限</td></tr>
@@ -111,7 +123,7 @@ a{color:var(--blue)}
 <tr><td>D</td><td>模型</td><td>瞬移</td><td>223 / 46</td><td>只剩决策误差</td></tr>
 </table>
 
-<h3>4.4 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
+<h3>4.5 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
 <table>
 <tr><th>模型</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th></tr>
 <tr><td>cair_t02（我们 Town02 数据）</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td></tr>
@@ -119,18 +131,19 @@ a{color:var(--blue)}
 </table>
 <p>pert_t02 车只开 4 m/s 也追不上，且 state 依赖 0.935 比我们更高：怀疑扰动数据记录的动作标签是"被扰动后的实际动作"而非"专家纠正指令"，模型学到的是顺着扰动走。已建议同事核对录制字段。</p>
 
-<h3>4.5 开环 state 依赖度（训练集 150 帧）</h3>
+<h3>4.6 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
 <tr><td>基线</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
 <tr><td>+JEPA</td><td>0.913</td><td>—</td><td>18%</td></tr>
 <tr><td>sdrop</td><td>0.905</td><td>0.865</td><td>21%</td></tr>
-<tr><td>fdyn</td><td>0.902</td><td>0.834</td><td>16%</td></tr>
+<tr><td>fdyn 旧推理</td><td>0.902</td><td>0.834</td><td>16%</td></tr>
+<tr><td>fdyn 修正推理</td><td>0.906</td><td>0.891</td><td>18%</td></tr>
 <tr><td>pert_t02（同事数据）</td><td>0.935</td><td>—</td><td>—</td></tr>
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
-<h3>4.6 失败形态扫描（9 格各 500 集）</h3>
+<h3>4.7 失败形态扫描（9 格各 500 集）</h3>
 <p>基线与 JEPA 失败模式相同：<b>直路失速</b>（车直行、无人机慢慢掉队）占主导，218 vs 242 / 500；Town10 以横向漂出为主；转弯大多能跟上。失败前帧 23.5% 车速 &gt; 8 m/s，而训练集中仅 3%。</p>
 
 <h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
@@ -141,21 +154,30 @@ a{color:var(--blue)}
 <div class="box"><b>fdyn 辅助头训练曲线</b><br>Huber 损失 0.244（起）→ 0.0039（15k）→ <b>0.0027</b>（30k）。换算：1 s 目标位移预测误差约 0.3 m，0.4 s 约 0.15 m——不看 state、只看图就能准确算出车相对自己的运动。但闭环没有提升。</div>
 </div>
 
+<h3>5.5 推理位置错位 bug（12-01 发现）</h3>
+<div class="box">
+<b>现象</b>：fdyn 开环拟合与基线相同（corr 0.993），闭环却差 18 点；失败类型不变、只是更多"飞慢"。<br>
+<b>原因</b>：<code>position_ids = cumsum(pad_masks) − 1</code> 按序号编位置。训练时前缀 = 图像 + 语言 + 64 个未来 token，动作 token 排在其后；推理时为省算力去掉了未来 token，动作 token 到图像 token 的 RoPE 相对距离比训练时近了 64。掩码保证了"看不到"，但没保证"位置一样"。JEPA 与 fdyn 都受影响，sdrop 与基线不受。<br>
+<b>验证</b>：<code>train_infer_consistency_v1.py</code>——同一批输入、同一噪声，训练几何 vs 去掉未来 token 的几何，用训好的 fdyn 权重：动作损失差 4.4 倍噪声底（单样本 2–5 倍）；随机权重下测不出来。<br>
+<b>修正</b>：推理时也带上未来 token（<code>FUTURE_AT_INFER=1</code>），图像/语言/后缀对它们的掩码与训练一致，只多 64 个 token。fdyn 固定 50：168/30% → 226/50%。<br>
+<b>教训</b>：之前的泄漏测试只验了掩码、开环测试走的就是错位路径，都抓不到；以后任何改 token 排布的模型，训练前先过"训练几何 = 推理几何"这一关。
+</div>
+
 <h2 id="conclusion">6. 结论</h2>
 <ul>
 <li><b>信息在，但没被用</b>：视觉表征里有准确的目标运动（探针 R² 0.89、fdyn 误差 0.3 m），动作专家依然按 state 外推。</li>
 <li><b>为什么不用</b>：训练数据是匀速跟车，"下一秒速度 ≈ 当前速度"在 95% 的帧上都对，抄 state 是最优解而非捷径；JEPA / fdyn 的梯度推不动动作通路，sdrop 只让模型学成"有 state 抄、没 state 另算"两套模式，评测时 state 一直在。</li>
 <li><b>与原作者消融一致</b>：位姿辅助头在行人上 +100 步（无人机近乎悬停，state 无信息可抄），在车辆上几乎无效。</li>
-<li><b>方法侧的边界已经摸清</b>：在这份数据上再加辅助任务不会有收益；提升必须来自数据（变速 / 起停 / 急弯目标）或任务设定（纯视觉）。</li>
+<li><b>修正推理后 fdyn ≈ 基线</b>（226/50 vs 223/46），JEPA 待重评。"辅助头有害"的结论撤回；"辅助头显著有益"目前也没有证据。方法侧能否有收益，等 9 格重评和纯视觉模型 C 出来再定。</li>
 <li><b>实验设计的一个洞</b>：所有模型各训一次，训练随机性未测。需要一个换 seed 的基线复训来标定比较的可信区间。</li>
 </ul>
 
 <h2 id="next">7. 下一步</h2>
 <table>
 <tr><th>项</th><th>内容</th><th>状态</th></tr>
-<tr><td>固定 seed 9 格</td><td>基线 / JEPA / sdrop / fdyn 四模型 × 180 集同场景配对，补齐消融表</td><td><span class="tag run">跑中，11-30</span></td></tr>
-<tr><td>纯视觉评测</td><td>sdrop 权重以 state 恒置零方式推理（8011），看纯视觉能否飞</td><td><span class="tag">服务已起，待评</span></td></tr>
-<tr><td>模型 C · nostate</td><td>训练与推理都不给 state，33 h</td><td><span class="tag">等 GPU 空出</span></td></tr>
+<tr><td>固定 seed 9 格</td><td>fdyn 修正、JEPA 修正各 180 集，与基线 / sdrop 同场景配对</td><td><span class="tag run">跑中，12-03</span></td></tr>
+<tr><td>模型 C · nostate</td><td>训练与推理都不给 state（纯视觉），44 h</td><td><span class="tag run">训练中，12-04</span></td></tr>
+<tr><td>失败录像</td><td>按失败类型挑场景，机载 + 追拍 + 遥测曲线合成演示视频（脚本已就绪）</td><td><span class="tag">等评测机空档</span></td></tr>
 <tr><td>基线复训</td><td>同配置换 seed，标定训练随机性</td><td><span class="tag">等 GPU</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作</td><td><span class="tag">采集方案待定</span></td></tr>
 <tr><td>同事扰动数据</td><td>核对 action 字段记的是专家指令还是扰动后实际动作</td><td><span class="tag">已反馈</span></td></tr>
@@ -167,7 +189,7 @@ a{color:var(--blue)}
 <li>仓库：<a href="https://github.com/DanGe19/UAV_Pi05">DanGe19/UAV_Pi05</a>，分支 carlaair-convert；JEPA 实现 commit <a href="https://github.com/DanGe19/UAV_Pi05/commit/0148a52">0148a52</a>；fdyn / sdrop / nostate 本次提交</li>
 <li>关键文件：<code>src/openpi/models_pytorch/pi0_pytorch_attention.py</code>（JEPA / fdyn / state dropout）、<code>jepa_head.py</code>、<code>fdyn_head.py</code>、<code>models/pi0_config.py</code>、<code>training/config.py</code>（各模型配置）、<code>add_future_rel_v1.py</code>（数据列）、<code>probe_future_dyn_v1.py</code>（探针）、<code>openloop_state_reliance_v1.py</code>（开环依赖度）</li>
 <li>评测：<code>eval_follow_cair_v13_3.py</code>、<code>run_batch_eval_v10.sh</code>、<code>run_grid_eval_v3.sh</code>、<code>run_grid_chain_v1.sh</code>（固定 seed 多模型链）、<code>fail_anatomy_v1.py</code></li>
-<li>服务：156 GPU0 → 8007 基线、8008 sdrop、8011 sdrop 纯视觉；GPU1 → 8009 fdyn、8010 JEPA</li>
+<li>推理服务：8007 基线、8012 fdyn（修正推理）、8010 JEPA（修正推理）；<code>train_infer_consistency_v1.py</code> 一致性测试；<code>record_eps_v1.sh</code> / <code>make_fail_video_v1.py</code> 录像</li>
 </ul>
 <p class="note">ATF = Average Tracking Frames；SR = Success Rate。所有闭环数字均为 D 口径（瞬移 + 暂停推理）。</p>
 
