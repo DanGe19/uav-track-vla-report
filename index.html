@@ -82,19 +82,7 @@ a{color:var(--blue)}
 
 <h2 id="results">4. 结果</h2>
 
-<h3>4.1 早期主表：基线 vs +JEPA，9 格随机场景（ATF / SR%）<span class="tag">JEPA 列已作废</span></h3>
-<p class="note"><b>注意</b>：此表的 JEPA 列是 11 月中在推理位置错位（见 5.5）下测的，且为随机场景（单格 ±14 点），已不作为依据；修正后的 JEPA 结果见 4.3 固定 seed 表。保留此表只为记录基线在随机场景下的水平。</p>
-<table>
-<tr><th>Town</th><th colspan="3">基线 pi05_cair_v1</th><th colspan="3">+JEPA</th></tr>
-<tr><th></th><th>near</th><th>mid</th><th>far</th><th>near</th><th>mid</th><th>far</th></tr>
-<tr><td>Town02</td><td>289 / 68</td><td>304 / 64</td><td>138 / 20</td><td>210 / 48</td><td>203 / 42</td><td>157 / 32</td></tr>
-<tr><td>Town05</td><td>318 / 68</td><td>268 / 49</td><td>180 / 32</td><td>275 / 58</td><td>319 / 70</td><td>212 / 46</td></tr>
-<tr><td>Town10HD</td><td>282 / 66</td><td>240 / 58</td><td>276 / 64</td><td>328 / 72</td><td>362 / 82</td><td>289 / 64</td></tr>
-<tr class="hi"><td>9 格平均</td><td colspan="3">255 / 54</td><td colspan="3">262 / 57</td></tr>
-</table>
-<p class="note">参考：原作者论文 w/o Aux Head 三城均 93/10 · 166/26 · 171/42。我们高的原因：相机 9–27 m + 135° 视场车几乎不出画面、车匀速无快段、训练评测同仿真器。</p>
-
-<h3>4.2 固定 50 场景配对：Town05 far，seed 1000</h3>
+<h3>4.1 固定 50 场景配对：Town05 far，seed 1000</h3>
 <table>
 <tr><th>模型</th><th>ATF</th><th>SR</th><th>相对基线</th></tr>
 <tr><td>基线</td><td>223</td><td>46%</td><td>—</td></tr>
@@ -105,7 +93,7 @@ a{color:var(--blue)}
 </table>
 <p class="note">JEPA 行同样是旧推理下的数字，修正版重评中。每个模型只训了一次，训练随机性（换 seed 再训）对闭环的影响尚未测量，±5 点以内的差别不作解读。</p>
 
-<h3>4.3 固定 seed 9 格配对（每格 20 集，seed 1000–1019，ATF / SR%）</h3>
+<h3>4.2 固定 seed 9 格配对（每格 20 集，seed 1000–1019，ATF / SR%）</h3>
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
 <tr><td>基线</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
@@ -114,9 +102,9 @@ a{color:var(--blue)}
 <tr class="hi"><td>fdyn 修正推理</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
 <tr class="hi"><td>JEPA 修正推理</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td class="note">跑中</td><td class="note">跑中</td><td>323/70</td><td><b>313 / 66</b><br><span class="note">（7 格；基线同 7 格 257 / 55）</span></td></tr>
 </table>
-<p>sdrop ≈ 基线；fdyn 旧推理系统性偏低（9 格里 8 格），失败形态是"直路飞慢"变多（Town05 near 13/20 vs 基线 8/20）——推理位置错位导致输出偏保守。<b>修正推理后 fdyn 回到基线水平（282/60 vs 266/58）；JEPA 已出的 7 格全部不低于基线，均值 +56 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258）。20 集一格的噪声约 ±10 点，但 7/7 同向且幅度集中在 far 档，待最后 2 格与固定 50 复核。基线在固定 seed 上 266/58，与随机场景的 255/54 一致。</p>
+<p>sdrop ≈ 基线；fdyn 旧推理系统性偏低（9 格里 8 格），失败形态是"直路飞慢"变多（Town05 near 13/20 vs 基线 8/20）——推理位置错位导致输出偏保守。<b>修正推理后 fdyn 回到基线水平（282/60 vs 266/58）；JEPA 已出的 7 格全部不低于基线，均值 +56 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258）。20 集一格的噪声约 ±10 点，但 7/7 同向且幅度集中在 far 档，待最后 2 格与固定 50 复核。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
 
-<h3>4.4 执行折扣阶梯（基线，同 50 场景）</h3>
+<h3>4.3 执行折扣阶梯（基线，同 50 场景）</h3>
 <table>
 <tr><th>组</th><th>决策来源</th><th>执行</th><th>ATF / SR</th><th>说明</th></tr>
 <tr><td>A</td><td>专家控制器</td><td>真飞</td><td>500 / 100</td><td>上限</td></tr>
@@ -125,7 +113,7 @@ a{color:var(--blue)}
 <tr><td>D</td><td>模型</td><td>瞬移</td><td>223 / 46</td><td>只剩决策误差</td></tr>
 </table>
 
-<h3>4.5 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
+<h3>4.4 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
 <table>
 <tr><th>模型</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th></tr>
 <tr><td>cair_t02（我们 Town02 数据）</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td></tr>
@@ -133,7 +121,7 @@ a{color:var(--blue)}
 </table>
 <p>pert_t02 车只开 4 m/s 也追不上，且 state 依赖 0.935 比我们更高：怀疑扰动数据记录的动作标签是"被扰动后的实际动作"而非"专家纠正指令"，模型学到的是顺着扰动走。已建议同事核对录制字段。</p>
 
-<h3>4.6 开环 state 依赖度（训练集 150 帧）</h3>
+<h3>4.5 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
 <tr><td>基线</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
@@ -145,7 +133,7 @@ a{color:var(--blue)}
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
-<h3>4.7 失败形态扫描（9 格各 500 集）</h3>
+<h3>4.6 失败形态扫描（9 格各 500 集）</h3>
 <p>基线与 JEPA 失败模式相同：<b>直路失速</b>（车直行、无人机慢慢掉队）占主导，218 vs 242 / 500；Town10 以横向漂出为主；转弯大多能跟上。失败前帧 23.5% 车速 &gt; 8 m/s，而训练集中仅 3%。</p>
 
 <h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
