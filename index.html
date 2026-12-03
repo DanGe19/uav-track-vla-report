@@ -87,11 +87,10 @@ a{color:var(--blue)}
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
 <tr><td>基线</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
 <tr><td>sdrop</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
-<tr><td>fdyn 旧推理</td><td>129/15</td><td>213/50</td><td>165/20</td><td>142/20</td><td>245/50</td><td>135/15</td><td>223/45</td><td>330/75</td><td>255/65</td><td><b>204 / 39</b></td></tr>
-<tr class="hi"><td>fdyn 修正推理</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
-<tr class="hi"><td>JEPA 修正推理</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td class="note">跑中</td><td class="note">跑中</td><td>323/70</td><td><b>313 / 66</b><br><span class="note">（7 格；基线同 7 格 257 / 55）</span></td></tr>
+<tr><td>fdyn</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
+<tr><td>+JEPA</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td class="note">跑中</td><td class="note">跑中</td><td>323/70</td><td><b>313 / 66</b><br><span class="note">（7 格；基线同 7 格 257 / 55）</span></td></tr>
 </table>
-<p>sdrop ≈ 基线；fdyn 旧推理系统性偏低（9 格里 8 格），失败形态是"直路飞慢"变多（Town05 near 13/20 vs 基线 8/20）——推理位置错位导致输出偏保守。<b>修正推理后 fdyn 回到基线水平（282/60 vs 266/58）；JEPA 已出的 7 格全部不低于基线，均值 +56 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258）。20 集一格的噪声约 ±10 点，但 7/7 同向且幅度集中在 far 档，待最后 2 格与固定 50 复核。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
+<p>fdyn 与 JEPA 均为修正推理（带未来 token）后的结果。sdrop ≈ 基线；<b>fdyn 282/60 vs 基线 266/58，在基线水平；JEPA 已出的 7 格全部不低于基线，均值 +56 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258）。20 集一格的噪声约 ±10 点，但 7/7 同向且幅度集中在 far 档，待最后 2 格与固定 50 复核。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
 
 <h3>4.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
@@ -138,7 +137,7 @@ a{color:var(--blue)}
 <b>现象</b>：fdyn 开环拟合与基线相同（corr 0.993），闭环却差 18 点；失败类型不变、只是更多"飞慢"。<br>
 <b>原因</b>：<code>position_ids = cumsum(pad_masks) − 1</code> 按序号编位置。训练时前缀 = 图像 + 语言 + 64 个未来 token，动作 token 排在其后；推理时为省算力去掉了未来 token，动作 token 到图像 token 的 RoPE 相对距离比训练时近了 64。掩码保证了"看不到"，但没保证"位置一样"。JEPA 与 fdyn 都受影响，sdrop 与基线不受。<br>
 <b>验证</b>：<code>train_infer_consistency_v1.py</code>——同一批输入、同一噪声，训练几何 vs 去掉未来 token 的几何，用训好的 fdyn 权重：动作损失差 4.4 倍噪声底（单样本 2–5 倍）；随机权重下测不出来。<br>
-<b>修正</b>：推理时也带上未来 token（<code>FUTURE_AT_INFER=1</code>），图像/语言/后缀对它们的掩码与训练一致，只多 64 个 token。fdyn 在 Town05 far 固定 50 场景（seed 1000–1049）：168/30% → 226/50%，基线同场景 223/46%。<br>
+<b>修正</b>：推理时也带上未来 token（<code>FUTURE_AT_INFER=1</code>），图像/语言/后缀对它们的掩码与训练一致，只多 64 个 token。fdyn 在 Town05 far 固定 50 场景（seed 1000–1049）：168/30% → 226/50%（基线同场景 223/46%）；固定 seed 9 格：204/39% → 282/60%。错位时失败形态是"直路飞慢"变多（Town05 near 13/20 vs 基线 8/20），即输出整体偏保守。<br>
 <b>教训</b>：之前的泄漏测试只验了掩码、开环测试走的就是错位路径，都抓不到；以后任何改 token 排布的模型，训练前先过"训练几何 = 推理几何"这一关。
 </div>
 
