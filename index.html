@@ -59,15 +59,15 @@ a{color:var(--blue)}
 <h2 id="models">2. 训了哪些模型</h2>
 <table>
 <tr><th>模型</th><th>数据</th><th>与基线的差别</th><th>目的</th><th>状态</th></tr>
-<tr><td>pi05_cair_v1（基线）</td><td>9 库</td><td><b>= π0.5 + 压缩时序</b>：当前帧 + 3 帧历史（间隔 0.2 s）+ 指令 + state，无辅助头。即原作者论文的 "π0.5 + history, w/o aux head" 配置，在我们数据上训</td><td>复现 / 所有对比的基准</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_cair_jepa_v1</td><td>9 库</td><td>+ JEPA 辅助损失：64 个未来 token 预测 1 s 后画面的 V-JEPA 2 表征，λ=0.1</td><td>逼模型理解场景动态</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_cair_sdrop_v1</td><td>9 库</td><td>训练时 50% 样本 state 置零；评测照常给 state</td><td>削弱 state 捷径</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_cair_fdyn_v1</td><td>9 库 + future_rel 列</td><td>+ 辅助头预测目标车 0.4 s / 1 s 后相对位移（看不到 state），Huber，λ=0.1</td><td>逼视觉编码目标运动</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_cair_t02_v1</td><td>仅 Town02 三库</td><td>数据子集</td><td>与同事数据公平对照</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_pert_t02_v1</td><td>同事带扰动 Town02</td><td>数据不同</td><td>扰动数据能否破捷径</td><td><span class="tag done">已评</span></td></tr>
-<tr><td>pi05_pert_t02_jepa_v1</td><td>同事扰动 + JEPA</td><td>—</td><td>—</td><td><span class="tag">训完未评</span></td></tr>
-<tr><td>pi05_peer_v1</td><td>行人 / 自行车（带扰动）</td><td>目标不同</td><td>对齐论文行人结果</td><td><span class="tag">部分评</span></td></tr>
-<tr><td>pi05_cair_nostate_v1（C）</td><td>9 库</td><td>训练与推理都不给 state（纯视觉，state_dropout=1.0）</td><td>视觉能否独立跟车</td><td><span class="tag">已训完，待评</span></td></tr>
+<tr><td><b>基线</b>：π0.5 + 压缩时序<br><code>pi05_cair_v1</code></td><td>9 库</td><td><b>= π0.5 + 压缩时序</b>：当前帧 + 3 帧历史（间隔 0.2 s）+ 指令 + state，无辅助头。即原作者论文的 "π0.5 + history, w/o aux head" 配置，在我们数据上训</td><td>复现 / 所有对比的基准</td><td><span class="tag done">已评</span></td></tr>
+<tr><td><b>+JEPA</b>：基线 + 画面预测辅助损失<br><code>pi05_cair_jepa_v1</code></td><td>9 库</td><td>+ JEPA 辅助损失：64 个未来 token 预测 1 s 后画面的 V-JEPA 2 表征，λ=0.1</td><td>逼模型理解场景动态</td><td><span class="tag done">已评</span></td></tr>
+<tr><td><b>sdrop</b>：基线 + 训练时随机丢弃 state（state dropout）<br><code>pi05_cair_sdrop_v1</code></td><td>9 库</td><td>训练时 50% 样本 state 置零；评测照常给 state</td><td>削弱 state 捷径</td><td><span class="tag done">已评</span></td></tr>
+<tr><td><b>fdyn</b>：基线 + 目标运动预测辅助头（future dynamics）<br><code>pi05_cair_fdyn_v1</code></td><td>9 库 + future_rel 列</td><td>+ 辅助头预测目标车 0.4 s / 1 s 后相对位移（看不到 state），Huber，λ=0.1</td><td>逼视觉编码目标运动</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>基线结构，只用我们 Town02 数据训练<br><code>pi05_cair_t02_v1</code></td><td>仅 Town02 三库</td><td>数据子集</td><td>与同事数据公平对照</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>基线结构，用同事带扰动的 Town02 数据训练<br><code>pi05_pert_t02_v1</code></td><td>同事带扰动 Town02</td><td>数据不同</td><td>扰动数据能否破捷径</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>+JEPA 结构，用同事带扰动的 Town02 数据训练<br><code>pi05_pert_t02_jepa_v1</code></td><td>同事扰动 + JEPA</td><td>—</td><td>—</td><td><span class="tag">训完未评</span></td></tr>
+<tr><td>基线结构，跟踪行人 / 自行车<br><code>pi05_peer_v1</code></td><td>行人 / 自行车（带扰动）</td><td>目标不同</td><td>对齐论文行人结果</td><td><span class="tag">部分评</span></td></tr>
+<tr><td><b>纯视觉</b>：基线结构，训练和推理都不给 state<br><code>pi05_cair_nostate_v1</code></td><td>9 库</td><td>训练与推理都不给 state（纯视觉，state_dropout=1.0）</td><td>视觉能否独立跟车</td><td><span class="tag">已训完，待评</span></td></tr>
 </table>
 
 <h2 id="protocol">3. 评测口径</h2>
@@ -83,10 +83,10 @@ a{color:var(--blue)}
 <p class="note"><b>训练数据</b>：四个模型都用同一份我们自采的 CarlaAir 数据训练——Town02 / Town05 / Town10 × near / mid / far 共 9 库，1,023 集、27.6 万帧（5 fps），目标车由交通管理器驾驶、均速约 5 m/s，无人机为专家平滑跟随、无扰动；同一配方（batch 32，30k 步）、同一份 norm_stats。fdyn 额外用到同一批数据里算出的目标相对位移列（future_rel）。评测在同样三张地图上进行，场景由 seed 1000–1049 固定。</p>
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
-<tr><td>基线（20 集，补测中）</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
-<tr><td>sdrop（20 集）</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
-<tr><td>fdyn（20 集）</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
-<tr class="hi"><td>+JEPA（每格 50 集）</td><td>316/75</td><td>348/73</td><td>208/41</td><td>397/81</td><td>359/73</td><td>274/55</td><td>327/76</td><td>354/85</td><td>310/70</td><td><b>321 / 70</b></td></tr>
+<tr><td>基线（π0.5 + 压缩时序）<br><small>20 集，补测中</small></td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
+<tr><td>sdrop（训练时随机丢弃 state）<br><small>20 集</small></td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
+<tr><td>fdyn（目标运动预测辅助头）<br><small>20 集</small></td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
+<tr class="hi"><td>+JEPA（画面预测辅助损失）<br><small>每格 50 集</small></td><td>316/75</td><td>348/73</td><td>208/41</td><td>397/81</td><td>359/73</td><td>274/55</td><td>327/76</td><td>354/85</td><td>310/70</td><td><b>321 / 70</b></td></tr>
 </table>
 <p>JEPA 已补到 seed 1000–1049，每格有效 40–50 集（剔除热身阶段目标就已跑远、跟丢的无效集，与模型无关），9 格均值 <b>321/70</b>，与只有 20 集时的 319/69 一致，三档均值 near / mid / far = 347/77、354/77、264/55。基线、fdyn、sdrop 目前仍是 seed 1000–1019 每格 20 集，补测按 基线 → fdyn → sdrop 顺序在跑，跑完后四模型按相同 seed 配对比较。现有数字下：sdrop ≈ 基线，fdyn 在基线水平，<b>JEPA 9 格全部高于基线，far 档提升最大</b>（Town02 far 157→208，Town05 far 163→274，Town10 far 268→310）。</p>
 
@@ -102,19 +102,19 @@ a{color:var(--blue)}
 <h3>4.3 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
 <table>
 <tr><th>模型</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th></tr>
-<tr><td>cair_t02（我们 Town02 数据）</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td></tr>
-<tr><td>pert_t02（同事扰动数据）</td><td>66 / 0</td><td>80 / 2</td><td>90 / 2</td><td>全部"距离拉开"</td></tr>
+<tr><td>基线结构 · 我们的 Town02 数据</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td></tr>
+<tr><td>基线结构 · 同事带扰动 Town02 数据</td><td>66 / 0</td><td>80 / 2</td><td>90 / 2</td><td>全部"距离拉开"</td></tr>
 </table>
 <p>pert_t02 车只开 4 m/s 也追不上，且 state 依赖 0.935 比我们更高：怀疑扰动数据记录的动作标签是"被扰动后的实际动作"而非"专家纠正指令"，模型学到的是顺着扰动走。已建议同事核对录制字段。</p>
 
 <h3>4.4 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
-<tr><td>基线</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
-<tr><td>+JEPA</td><td>0.913</td><td>—</td><td>18%</td></tr>
-<tr><td>sdrop</td><td>0.905</td><td>0.865</td><td>21%</td></tr>
-<tr><td>fdyn</td><td>0.906</td><td>0.891</td><td>18%</td></tr>
-<tr><td>pert_t02（同事数据）</td><td>0.935</td><td>—</td><td>—</td></tr>
+<tr><td>基线（π0.5 + 压缩时序）</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
+<tr><td>+JEPA（画面预测）</td><td>0.913</td><td>—</td><td>18%</td></tr>
+<tr><td>sdrop（随机丢弃 state）</td><td>0.905</td><td>0.865</td><td>21%</td></tr>
+<tr><td>fdyn（目标运动辅助头）</td><td>0.906</td><td>0.891</td><td>18%</td></tr>
+<tr><td>基线结构 · 同事扰动数据</td><td>0.935</td><td>—</td><td>—</td></tr>
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
