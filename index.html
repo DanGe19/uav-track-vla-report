@@ -39,7 +39,7 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-03 · fdyn 修正 9 格已出，JEPA 修正 7/9 格，纯视觉模型训练中</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-04 · 四模型固定 seed 9 格（每格 20 集）齐；每格补到 50 集跑中；纯视觉模型训练中</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#models">2 训了哪些模型</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
@@ -88,9 +88,9 @@ a{color:var(--blue)}
 <tr><td>基线</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
 <tr><td>sdrop</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
 <tr><td>fdyn</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
-<tr><td>+JEPA</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td class="note">跑中</td><td class="note">跑中</td><td>323/70</td><td><b>313 / 66</b><br><span class="note">（7 格；基线同 7 格 257 / 55）</span></td></tr>
+<tr class="hi"><td>+JEPA</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td>334/80</td><td>344/80</td><td>323/70</td><td><b>319 / 69</b></td></tr>
 </table>
-<p>fdyn 与 JEPA 均为修正推理（带未来 token）后的结果。sdrop ≈ 基线；<b>fdyn 282/60 vs 基线 266/58，在基线水平；JEPA 已出的 7 格全部不低于基线，均值 +56 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258）。20 集一格的噪声约 ±10 点，但 7/7 同向且幅度集中在 far 档，待最后 2 格与固定 50 复核。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
+<p>fdyn 与 JEPA 均为修正推理（带未来 token）后的结果。sdrop ≈ 基线；<b>fdyn 282/60 vs 基线 266/58，在基线水平；JEPA 9 格全部高于基线，均值 +53 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258，Town10 far 268→323）。20 集一格的噪声约 ±10 点，但 9/9 同向且幅度集中在 far 档，很难用噪声解释；每格补到 50 集（seed 1020–1049）正在跑，四模型同场景。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
 
 <h3>4.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
@@ -146,14 +146,14 @@ a{color:var(--blue)}
 <li><b>信息在，但没被用</b>：视觉表征里有准确的目标运动（探针 R² 0.89、fdyn 误差 0.3 m），动作专家依然按 state 外推。</li>
 <li><b>为什么不用</b>：训练数据是匀速跟车，"下一秒速度 ≈ 当前速度"在 95% 的帧上都对，抄 state 是最优解而非捷径；JEPA / fdyn 的梯度推不动动作通路，sdrop 只让模型学成"有 state 抄、没 state 另算"两套模式，评测时 state 一直在。</li>
 <li><b>与原作者消融一致</b>：位姿辅助头在行人上 +100 步（无人机近乎悬停，state 无信息可抄），在车辆上几乎无效。</li>
-<li><b>修正推理后 fdyn ≈ 基线</b>（9 格 282/60 vs 266/58），<b>JEPA 修正后 7 格均值高出基线 +56 步 / +11 点</b>，far 档尤其明显。"辅助头有害"的结论撤回；JEPA 的收益是目前唯一的正信号，需要最后 2 格、固定 50 和训练随机性标定来确认。</li>
+<li><b>修正推理后 fdyn ≈ 基线</b>（9 格 282/60 vs 266/58），<b>JEPA 修正后 9 格全部高于基线，均值 +53 步 / +11 点</b>，far 档尤其明显。"辅助头有害"的结论撤回；JEPA 的收益是目前唯一的正信号，待每格 50 集和训练随机性标定确认。机制尚不清楚：开环 state 依赖度 JEPA 与基线一样（0.90），收益出在闭环偏离后的状态，下一步做 far 档失败形态对比和"偏离帧"开环测试。</li>
 <li><b>实验设计的一个洞</b>：所有模型各训一次，训练随机性未测。需要一个换 seed 的基线复训来标定比较的可信区间。</li>
 </ul>
 
 <h2 id="next">7. 下一步</h2>
 <table>
 <tr><th>项</th><th>内容</th><th>状态</th></tr>
-<tr><td>固定 seed 9 格</td><td>fdyn 修正、JEPA 修正各 180 集，与基线 / sdrop 同场景配对</td><td><span class="tag run">跑中，12-03</span></td></tr>
+<tr><td>固定 seed 9 格补到 50</td><td>四模型各补 seed 1020–1049（270 集），JEPA → 基线 → fdyn → sdrop</td><td><span class="tag run">跑中，12-06</span></td></tr>
 <tr><td>模型 C · nostate</td><td>训练与推理都不给 state（纯视觉），44 h</td><td><span class="tag run">训练中，12-04</span></td></tr>
 <tr><td>失败录像</td><td>按失败类型挑场景，机载 + 追拍 + 遥测曲线合成演示视频（脚本已就绪）</td><td><span class="tag">等评测机空档</span></td></tr>
 <tr><td>基线复训</td><td>同配置换 seed，标定训练随机性</td><td><span class="tag">等 GPU</span></td></tr>
