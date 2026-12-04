@@ -85,32 +85,23 @@ a{color:var(--blue)}
 <tr><td>D</td><td>模型</td><td>瞬移</td><td>223 / 46</td><td>只剩决策误差</td></tr>
 </table>
 
-<h3>3.3 同事带扰动数据：Town02 对照（同事几何，目标车 4 m/s，每格 50 集）</h3>
-<table>
-<tr><th>模型</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th></tr>
-<tr><td>基线结构 · 我们的 Town02 数据</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td></tr>
-<tr><td>基线结构 · 同事带扰动 Town02 数据</td><td>66 / 0</td><td>80 / 2</td><td>90 / 2</td><td>全部"距离拉开"</td></tr>
-</table>
-<p>pert_t02 车只开 4 m/s 也追不上，且 state 依赖 0.935 比我们更高：怀疑扰动数据记录的动作标签是"被扰动后的实际动作"而非"专家纠正指令"，模型学到的是顺着扰动走。已建议同事核对录制字段。</p>
-
-<h3>3.4 开环 state 依赖度（训练集 150 帧）</h3>
+<h3>3.3 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
 <tr><td>基线（π0.5 + 压缩时序）</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
 <tr><td>+JEPA（画面预测）</td><td>0.913</td><td>—</td><td>18%</td></tr>
 <tr><td>sdrop（随机丢弃 state）</td><td>0.905</td><td>0.865</td><td>21%</td></tr>
 <tr><td>fdyn（目标运动辅助头）</td><td>0.906</td><td>0.891</td><td>18%</td></tr>
-<tr><td>基线结构 · 同事扰动数据</td><td>0.935</td><td>—</td><td>—</td></tr>
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
-<h3>3.5 失败形态扫描（9 格各 500 集）</h3>
+<h3>3.4 失败形态扫描（9 格各 500 集）</h3>
 <p>基线与 JEPA 失败模式相同：<b>直路失速</b>（车直行、无人机慢慢掉队）占主导，218 vs 242 / 500；Town10 以横向漂出为主；转弯大多能跟上。失败前帧 23.5% 车速 &gt; 8 m/s，高于训练集整体的 16%。</p>
 
 <h2 id="diag">4. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
 <div class="grid2">
 <div class="box"><b>测试 1 · JEPA 任务是否太简单</b><br>JEPA 损失（1−cos）：随机样本 0.408，复述当前帧 0.364，训好的模型 <b>0.147</b>。模型学到了东西，但 V-JEPA 对"静止 vs 运动"敏感，学到的多半是背景随自身运动的流动而非目标动态。</div>
-<div class="box"><b>测试 2 · 数据里有没有目标动态信号</b><br>1 s 时域：运动变化量 |m| &gt; 1 m 的帧占 24%，跟踪偏差 |d| &gt; 1 m 的帧占 61%（同事扰动数据 17% / 42%，原作者 12% / 15%）。我们的数据有信号。</div>
+<div class="box"><b>测试 2 · 数据里有没有目标动态信号</b><br>1 s 时域：运动变化量 |m| &gt; 1 m 的帧占 24%，跟踪偏差 |d| &gt; 1 m 的帧占 61%（原作者数据 12% / 15%）。我们的数据有信号。</div>
 <div class="box"><b>测试 3 · 冻结基线的视觉特征能否预测 m / d</b><br>探针（按集划分）：m 从视觉 R² −0.52（不可预测）；d 从视觉 R² <b>0.89</b>，从 state 0.73。视觉主干已经编码目标运动，比 state 更准；瓶颈在动作通路。</div>
 <div class="box"><b>fdyn 辅助头训练曲线</b><br>Huber 损失 0.244（起）→ 0.0039（15k）→ <b>0.0027</b>（30k）。换算：1 s 目标位移预测误差约 0.3 m，0.4 s 约 0.15 m——不看 state、只看图就能准确算出车相对自己的运动。但闭环没有提升。</div>
 </div>
@@ -132,7 +123,7 @@ a{color:var(--blue)}
 <tr><td>失败录像</td><td>按失败类型挑场景，机载 + 追拍 + 遥测曲线合成演示视频（脚本已就绪）</td><td><span class="tag">等评测机空档</span></td></tr>
 <tr><td>基线复训</td><td>同配置换 seed，标定训练随机性</td><td><span class="tag">等 GPU</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作</td><td><span class="tag">采集方案待定</span></td></tr>
-<tr><td>同事扰动数据</td><td>核对 action 字段记的是专家指令还是扰动后实际动作</td><td><span class="tag">已反馈</span></td></tr>
+<tr><td>同事扰动数据</td><td>同事新一批扰动数据已传完；重新训练基线 / JEPA 结构，在同口径下评</td><td><span class="tag">待训</span></td></tr>
 <tr><td>投稿</td><td>RSS 2027 Stage 1（6 页）12-04；IROS 2027 03-02</td><td></td></tr>
 </table>
 
