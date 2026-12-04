@@ -80,6 +80,7 @@ a{color:var(--blue)}
 <h2 id="results">4. 结果</h2>
 
 <h3>4.1 固定 seed 9 格配对（ATF / SR%）</h3>
+<p class="note"><b>训练数据</b>：四个模型都用同一份我们自采的 CarlaAir 数据训练——Town02 / Town05 / Town10 × near / mid / far 共 9 库，1,023 集、27.6 万帧（5 fps），目标车由交通管理器驾驶、均速约 5 m/s，无人机为专家平滑跟随、无扰动；同一配方（batch 32，30k 步）、同一份 norm_stats。fdyn 额外用到同一批数据里算出的目标相对位移列（future_rel）。评测在同样三张地图上进行，场景由 seed 1000–1049 固定。</p>
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
 <tr><td>基线（20 集，补测中）</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
