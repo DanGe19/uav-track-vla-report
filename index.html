@@ -39,7 +39,7 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-04 · 固定 seed 9 格：JEPA 已补到每格 50 集，基线 / fdyn / sdrop 补测中；纯视觉模型已训完待评</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-04 · 固定 seed 9 格：JEPA 已补到 seed 1000–1049（321/70），基线 / fdyn / sdrop 补测中；纯视觉模型已训完待评</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#models">2 训了哪些模型</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
@@ -79,15 +79,15 @@ a{color:var(--blue)}
 
 <h2 id="results">4. 结果</h2>
 
-<h3>4.1 固定 seed 9 格配对（每格 20 集，seed 1000–1019，ATF / SR%）</h3>
+<h3>4.1 固定 seed 9 格配对（ATF / SR%）</h3>
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
-<tr><td>基线</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
-<tr><td>sdrop</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
-<tr><td>fdyn</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
-<tr class="hi"><td>+JEPA</td><td>309/75</td><td>369/80</td><td>213/45</td><td>375/80</td><td>343/65</td><td>258/50</td><td>334/80</td><td>344/80</td><td>323/70</td><td><b>319 / 69</b></td></tr>
+<tr><td>基线（20 集，补测中）</td><td>266/60</td><td>312/75</td><td>157/25</td><td>330/80</td><td>302/60</td><td>163/25</td><td>267/55</td><td>329/80</td><td>268/60</td><td><b>266 / 58</b></td></tr>
+<tr><td>sdrop（20 集）</td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
+<tr><td>fdyn（20 集）</td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
+<tr class="hi"><td>+JEPA（每格 50 集）</td><td>316/75</td><td>348/73</td><td>208/41</td><td>397/81</td><td>359/73</td><td>274/55</td><td>327/76</td><td>354/85</td><td>310/70</td><td><b>321 / 70</b></td></tr>
 </table>
-<p>sdrop ≈ 基线；<b>fdyn 282/60 vs 基线 266/58，在基线水平；JEPA 9 格全部高于基线，均值 +53 步 / +11 点，far 档提升最大</b>（Town02 far 157→213，Town05 far 163→258，Town10 far 268→323）。20 集一格的噪声约 ±10 点，但 9/9 同向且幅度集中在 far 档，很难用噪声解释；每格补到 50 集（seed 1020–1049）正在跑，四模型同场景。基线在固定 seed 上 266/58，与早期随机场景评测的 255/54 一致。</p>
+<p>JEPA 已补到 seed 1000–1049，每格有效 40–50 集（剔除仿真无效集），9 格均值 <b>321/70</b>，与只有 20 集时的 319/69 一致，三档均值 near / mid / far = 347/77、354/77、264/55。基线、fdyn、sdrop 目前仍是 seed 1000–1019 每格 20 集，补测按 基线 → fdyn → sdrop 顺序在跑，跑完后四模型按相同 seed 配对比较。现有数字下：sdrop ≈ 基线，fdyn 在基线水平，<b>JEPA 9 格全部高于基线，far 档提升最大</b>（Town02 far 157→208，Town05 far 163→274，Town10 far 268→310）。</p>
 
 <h3>4.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
