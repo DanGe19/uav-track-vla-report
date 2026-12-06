@@ -39,7 +39,7 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-05 · 固定 seed 9 格每格 50 集：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正）；fdyn / sdrop 补测中；纯视觉模型已训完待评</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-06 · 固定 seed 9 格每格 50 集全部完成：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正），fdyn 276/62，sdrop 253/56；纯视觉模型已训完待评</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#protocol">2 评测口径</a><a href="#results">3 结果</a><a href="#diag">4 诊断实验</a><a href="#conclusion">5 结论</a><a href="#next">6 下一步</a><a href="#code">7 代码</a>
@@ -70,12 +70,12 @@ a{color:var(--blue)}
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
 <tr><td>基线（π0.5 + 压缩时序）<br><small>每格 50 集</small></td><td>237/60</td><td>270/57</td><td>154/26</td><td>316/74</td><td>297/61</td><td>192/39</td><td>264/56</td><td>307/78</td><td>259/62</td><td><b>255 / 57</b></td></tr>
-<tr><td>sdrop（训练时随机丢弃 state）<br><small>20 集，补测中</small></td><td>260/60</td><td>322/80</td><td>160/25</td><td>212/45</td><td>335/80</td><td>125/10</td><td>242/60</td><td>343/80</td><td>281/70</td><td><b>253 / 57</b></td></tr>
-<tr><td>fdyn（目标运动预测辅助头）<br><small>20 集，补测中</small></td><td>251/55</td><td>356/80</td><td>205/35</td><td>321/70</td><td>345/65</td><td>178/30</td><td>283/60</td><td>321/70</td><td>275/75</td><td><b>282 / 60</b></td></tr>
+<tr><td>sdrop（训练时随机丢弃 state）<br><small>每格 50 集</small></td><td>237/56</td><td>287/66</td><td>161/28</td><td>261/58</td><td>321/73</td><td>154/25</td><td>262/58</td><td>320/73</td><td>275/68</td><td><b>253 / 56</b></td></tr>
+<tr><td>fdyn（目标运动预测辅助头）<br><small>每格 50 集</small></td><td>215/51</td><td>356/77</td><td>185/35</td><td>301/69</td><td>351/70</td><td>217/45</td><td>297/73</td><td>308/72</td><td>258/66</td><td><b>276 / 62</b></td></tr>
 <tr class="hi"><td>+JEPA（画面预测辅助损失）<br><small>每格 50 集</small></td><td>316/75</td><td>346/73</td><td>208/41</td><td>397/81</td><td>359/73</td><td>274/55</td><td>328/76</td><td>354/87</td><td>310/70</td><td><b>321 / 70</b></td></tr>
 <tr><td>Δ JEPA − 基线</td><td>+79/+15</td><td>+76/+16</td><td>+54/+15</td><td>+81/+7</td><td>+61/+11</td><td>+82/+16</td><td>+64/+20</td><td>+48/+9</td><td>+51/+8</td><td><b>+66 / +13</b></td></tr>
 </table>
-<p>基线与 JEPA 均已跑完 seed 1000–1049，表中为<b>配对结果</b>：每格只统计两模型都有效的场景（40–50 个；无效集 = 热身阶段目标就已跑远、跟丢，与模型无关）。9 格均值基线 <b>255/57</b>、JEPA <b>321/70</b>，差 <b>+66 步 / +13 点</b>；9 格全部为正，每格 ATF 提升 +48 ~ +82 步；396 个配对场景里 JEPA 跟得更久的占 60%（237 个）。分档：near 272/63 → 347/77，mid 291/65 → 353/78，far 202/42 → 264/55。基线从 20 集的 266/58 回落到 255/57，JEPA 基本不变（319/69 → 321/70）。fdyn、sdrop 仍为 seed 1000–1019 每格 20 集，补测中：sdrop ≈ 基线，fdyn 在基线水平。</p>
+<p>基线与 JEPA 均已跑完 seed 1000–1049，表中为<b>配对结果</b>：每格只统计两模型都有效的场景（40–50 个；无效集 = 热身阶段目标就已跑远、跟丢，与模型无关）。9 格均值基线 <b>255/57</b>、JEPA <b>321/70</b>，差 <b>+66 步 / +13 点</b>；9 格全部为正，每格 ATF 提升 +48 ~ +82 步；396 个配对场景里 JEPA 跟得更久的占 60%（237 个）。分档：near 272/63 → 347/77，mid 291/65 → 353/78，far 202/42 → 264/55。基线从 20 集的 266/58 回落到 255/57，JEPA 基本不变（319/69 → 321/70）。fdyn、sdrop 也已跑完 50 集（各自与基线按同 seed 配对）：<b>sdrop 253/56，与基线的配对差 −1 步 / −1 点，9 格中 6 格 ATF 略高、Town05 near / far 大幅低于基线，整体 ≈ 基线</b>；<b>fdyn 276/62，配对差 +20 步 / +5 点，9 格中 6 格为正、Town02 near 和 Town05 near 为负</b>，有小幅提升但方向不一致，远小于 JEPA 的 9/9 格 +66 步。</p>
 
 <h3>3.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
@@ -139,7 +139,7 @@ a{color:var(--blue)}
 <h2 id="conclusion">5. 结论</h2>
 <ul>
 <li><b>JEPA 有效</b>：同一份数据、同一配方，只加"预测 1 s 后画面表征"的训练目标，固定 seed 9 格 × 50 集配对全部高于基线（255/57 → 321/70，+66 步 / +13 点），每档都有提升；推理结构与开销基本不变。</li>
-<li><b>其他两种改法 ≈ 基线</b>：state dropout 与目标运动辅助头都没有带来稳定差别。</li>
+<li><b>其他两种改法弱得多</b>：state dropout ≈ 基线（253/56，配对差 −1/−1）；目标运动辅助头 fdyn 小幅提升（276/62，+20/+5）但 9 格中 3 格为负，不稳定。说明"任何未来监督都行"不成立——预测目标位姿收益小，预测画面表征收益大。</li>
 <li><b>信息在视觉里</b>：探针显示冻结视觉特征预测目标相对位移 R² 0.89（state 0.73），fdyn 辅助头误差约 0.3 m。</li>
 <li><b>机制未定（我们的假设）</b>：开环 state 依赖度 JEPA 与基线一样（0.90），收益出在闭环偏离后的状态；下一步做失败形态配对对比和"偏离帧"开环测试。</li>
 <li><b>待补</b>：所有模型各训一次，训练随机性未测，需要换 seed 复训基线标定可信区间。</li>
@@ -148,7 +148,7 @@ a{color:var(--blue)}
 <h2 id="next">6. 下一步</h2>
 <table>
 <tr><th>项</th><th>内容</th><th>状态</th></tr>
-<tr><td>固定 seed 9 格补到 50</td><td>基线、JEPA 已完成；fdyn → sdrop 跑中</td><td><span class="tag run">跑中，12-06</span></td></tr>
+<tr><td>固定 seed 9 格补到 50</td><td>四模型 9 格 × 50 集全部完成</td><td><span class="tag done">完成 12-06</span></td></tr>
 <tr><td>模型 C · nostate</td><td>训练与推理都不给 state（纯视觉），已训完 30k 步；补测结束后评同一批 seed</td><td><span class="tag">待评</span></td></tr>
 <tr><td>失败录像</td><td>按失败类型挑场景，机载 + 追拍 + 遥测曲线合成演示视频（脚本已就绪）</td><td><span class="tag">等评测机空档</span></td></tr>
 <tr><td colspan="3" style="text-align:left;background:#f3f6fa"><b>JEPA 增益的可信度核查</b>（+66 步 / +13 点远大于 JEPA-WAM 在操作任务上的 1–2 点，先排除评测与训练侧的偶然因素）</td></tr>
