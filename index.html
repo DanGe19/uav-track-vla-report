@@ -153,7 +153,7 @@ a{color:var(--blue)}
 <tr><td>失败录像</td><td>按失败类型挑场景，机载 + 追拍 + 遥测曲线合成演示视频（脚本已就绪）</td><td><span class="tag">等评测机空档</span></td></tr>
 <tr><td colspan="3" style="text-align:left;background:#f3f6fa"><b>JEPA 增益的可信度核查</b>（+66 步 / +13 点远大于 JEPA-WAM 在操作任务上的 1–2 点，先排除评测与训练侧的偶然因素）</td></tr>
 <tr><td>checkpoint 口径</td><td>四个推理服务（8007 基线、8010 JEPA、8012 fdyn、8008 sdrop）均为各自 30000 步</td><td><span class="tag done">已确认 12-05</span></td></tr>
-<tr><td>开环动作损失</td><td>同一批样本、同一噪声与时间步，比较基线与 JEPA 两个 30000 ckpt 的动作流匹配损失（JEPA 只取动作项）：若 JEPA 明显更低，闭环提升有训练侧依据</td><td><span class="tag run">进行中</span></td></tr>
+<tr><td>开环动作损失</td><td>同一批 320 个训练样本、同一噪声，比较两个 30000 ckpt 的动作流匹配损失（JEPA 只取动作项）：JEPA 在 τ = 0.1 / 0.5 / 0.9 下分别低 11% / 28% / 21%，65–69% 的样本更低，配对差为标准误的 5–6 倍——闭环提升有训练侧依据（样本来自训练集，衡量的是拟合而非泛化）</td><td><span class="tag done">已完成 12-05</span></td></tr>
 <tr><td>评测噪声标定</td><td>基线在 Town05 far、Town10 near 两格用同 50 个 seed 再评一遍，量同一模型两次评测的 ATF / SR 差；同时用当前代码重起 8007，排除新旧推理代码差异</td><td><span class="tag">等 CarlaAir 空档</span></td></tr>
 <tr><td>基线复训</td><td>同配置换 seed 复训基线（44 h），标定训练随机性；训完用同一批固定 seed 评</td><td><span class="tag">等 GPU</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作</td><td><span class="tag">采集方案待定</span></td></tr>
