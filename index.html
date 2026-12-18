@@ -39,10 +39,10 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-06 · 固定 seed 9 格每格 50 集全部完成：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正），fdyn 276/62，sdrop 253/56；纯视觉模型已训完待评</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-19 · 固定 seed 9 格每格 50 集全部完成：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正），fdyn 276/62，sdrop 253/56；纯视觉模型已训完待评</div>
 
 <div class="toc">
-<a href="#setup">1 任务与设置</a><a href="#protocol">2 评测口径</a><a href="#results">3 结果</a><a href="#diag">4 诊断实验</a><a href="#conclusion">5 结论</a><a href="#next">6 下一步</a><a href="#code">7 代码</a>
+<a href="#setup">1 任务与设置</a><a href="#data">2 数据</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
 </div>
 
 <div class="key"><b>一句话</b>：π0.5 + 压缩时序（基线）在 CarlaAir 上已能跟车。在同一份数据上加 <b>JEPA 画面预测辅助损失</b>后，固定 seed 9 格<b>全部高于基线</b>，far 档提升最大；state dropout 与目标运动辅助头（fdyn）≈ 基线。诊断显示视觉主干里已有准确的目标运动信息，JEPA 的收益出在闭环偏离之后，机制待验证。</div>
@@ -56,16 +56,40 @@ a{color:var(--blue)}
 <tr><td>指标</td><td style="text-align:left"><b>ATF</b> = 平均跟踪步数（每集上限 500 步，0.2 s/步）；<b>SR</b> = 跟满 200 步的集占比。失败判据：目标离光轴 &gt; 68° 或斜距越界，连续 15 帧</td></tr>
 </table>
 
-<h2 id="protocol">2. 评测口径</h2>
+<h2 id="data">2. 数据</h2>
+<p class="note">三批数据都在 156 上，原始为 HDF5，经同一条管线（<code>process_hdf5_speed.py</code> → lerobot）转换。管线默认把动作标签定义为"相机未来 25 步的实际位置相对当前位姿的位移"（约 0.9 s）；修复批改读专家位移字段（见 C）。</p>
+<table>
+<tr><th>数据</th><th>来源 / 目录</th><th>城镇 × 距离档</th><th>规模</th><th>扰动方式与动作标签（12-19 从原始 HDF5 的 /meta 与轨迹核实）</th><th>状态</th></tr>
+<tr><td>A · 我们自采（无扰动）</td><td style="text-align:left"><code>carlaair_lerobot/cair_vehicle_*</code>（9 库）</td><td>Town02 / 05 / 10 × near / mid / far</td><td>1,023 集，27.6 万帧（约 15 h，5 fps）<br><span class="note">T02 72/202/72 · T05 72/200/72 · T10 70/192/71</span></td><td style="text-align:left">目标车交通管理器驾驶（限速 −40%、闯红灯）；无人机专家平滑跟随，<b>不注入扰动</b>。标签 = 专家实际轨迹。相机轨迹极平滑（相邻位移夹角 &gt;45° 占比 0%）</td><td><span class="tag done">完整</span></td></tr>
+<tr><td>B · 同事扰动批（<span class="neg">标签含扰动</span>）</td><td style="text-align:left"><code>ZhangQY/.../carlaair_vehicle_perturbed_1720</code> → <code>pert_vehicle_*</code>（8 库）</td><td>Town02 / 05 / 06 × near / mid / far（<b>无 Town06 far，无 Town10</b>）</td><td>938 集<br><span class="note">T02 72/200/72 · T05 70/200/72 · T06 72/180/—</span></td><td style="text-align:left"><code>/meta</code>：每 12 s 一周期，第 2–8 s 给无人机控制器的<b>目标位置/偏航加平滑脉冲</b>（无人机真的飞过去，离标称距离最多约 3.7 m），8–12 s 恢复。文件里<b>只有实际飞行轨迹，没有专家指令字段</b>，所以管线转出的标签 = 被推出去的实际运动，模型学到"顺着扰动走"。另：yaw 符号与我们相反，11-13 起用 <code>EGO_YAW_SIGN=+1</code> 重转</td><td><span class="tag done">已传完</span></td></tr>
+<tr><td>C · 同事修复批（<span class="pos">纠正标签</span>）</td><td style="text-align:left"><code>ZhangQY/.../carlaair_town05_clean_expert344_20261125/trimmed</code> → <code>fix_vehicle_town05*</code></td><td>Town05 × close / moderate / long（→ near / mid / far），8 种车色</td><td>计划 344 集（每色 近 9 / 中 25 / 远 9）<br><b>已到 188</b>：近 72/72，中 116/200，<span class="neg">远 0/72</span>（12-19 查）</td><td style="text-align:left"><code>/meta</code>：扰动改加在<b>执行层</b>（速度/偏航），标签来源 <code>clean_expert_v1</code>。新增 <code>/supervision/expert_displacement_carla_m</code>（每帧干净专家的 25 步位移，世界系、相对当前位置、1 样本/步，与管线动作定义一致：未扰动帧与实际位移均差 0.2–0.6 m）及 <code>expert/issued_velocity, expert/issued_yaw</code>。<code>camera_positions</code> 仍为实际位姿（图像与位姿一致）。抽查一集扰动较弱：扰动帧占 15%，|issued−expert| 中位 0.11 m/s、最大 0.27 m/s</td><td><span class="tag run">传输中</span></td></tr>
+</table>
+<p class="note">管线已加 <code>LABEL_SOURCE=supervision</code> 开关（<code>fix_pipeline_v1.sh</code>）：标签改为专家位移经同一套 ego 变换；偏航仍取相机实际 yaw（expert_yaw 与实际 yaw 中位差 0.1°）。数据 B 没有该字段，无法补救。</p>
+
+<h3>各模型用的训练数据（每个模型只用一种数据，不混）</h3>
+<table>
+<tr><th>模型</th><th>训练数据</th><th>说明</th><th>状态</th></tr>
+<tr><td>pi05_cair_v1（基线）</td><td>A</td><td style="text-align:left">π0.5 + 压缩时序，主表基线</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>pi05_cair_jepa_v1（JEPA）</td><td>A</td><td style="text-align:left">基线 + JEPA 辅助损失，主表</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>sdrop / fdyn</td><td>A</td><td style="text-align:left">消融：训练时丢 state / 目标运动辅助头</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>nostate</td><td>A</td><td style="text-align:left">训练与推理都不给 state</td><td><span class="tag">待评</span></td></tr>
+<tr><td>pi05_cair_v1_s2 / jepa_v1_s2</td><td>A</td><td style="text-align:left">同配方换 seed=2 复训，标定训练随机性</td><td><span class="tag run">基线已评 262/58；JEPA 评测中（4/9 格）</span></td></tr>
+<tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag run">训练中，约 12-20 完成</span></td></tr>
+<tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.5；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>pi05_pert8_v1 / pert8_jepa_v1</td><td>B（8 库，yaw 修正后）</td><td style="text-align:left">基线 / JEPA 配方不变只换数据。标签含扰动已证实，评测优先级降低；保留作"错标签 vs 对标签"对照</td><td><span class="tag">已训完，待定</span></td></tr>
+<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）</td><td><span class="tag">管线就绪，等 GPU（12-20）</span></td></tr>
+</table>
+
+<h2 id="protocol">3. 评测口径</h2>
 <ul>
 <li><b>D 口径（主口径）</b>：瞬移执行（航点直接设位姿，只评决策）+ 推理时暂停仿真 + state 差分窗 0.2 s + 每 2 步重规划。与原作者 CARLA 同步评测可比。</li>
 <li><b>固定 seed 9 格（主对比）</b>：3 城 × 3 档，seed 1000–1049 每格 50 集，基线 / JEPA / sdrop / fdyn 四模型飞完全相同的场景，配对比较。</li>
 <li><b>开环 state 依赖度</b>：训练集抽 150 帧，比较"给真实 state"与"state 置零"时的动作：corr(pred, state) 越高越抄 state。</li>
 </ul>
 
-<h2 id="results">3. 结果</h2>
+<h2 id="results">4. 结果</h2>
 
-<h3>3.1 固定 seed 9 格配对（ATF / SR%）</h3>
+<h3>4.1 固定 seed 9 格配对（ATF / SR%）</h3>
 <p class="note"><b>训练数据</b>：四个模型都用同一份我们自采的 CarlaAir 数据训练——Town02 / Town05 / Town10 × near / mid / far 共 9 库，1,023 集、27.6 万帧（5 fps），目标车由交通管理器驾驶（限速 −40%、闯红灯），无人机为专家控制器平滑跟随、采集时不注入扰动。以无人机自身速度近似车速：全部 27.6 万帧均值 5.9 m/s、中位 5.5 m/s，5%–95% 分位 2.0–12.4 m/s；79% 帧在 2–8 m/s，16% 帧 &gt; 8 m/s，5.5% 帧 &gt; 12 m/s；三城中 Town05 最快（均值 6.7–7.2 m/s，p95 约 17 m/s），Town02 / Town10 均值 5–5.7 m/s；同一配方（batch 32，30k 步）、同一份 norm_stats。fdyn 额外用到同一批数据里算出的目标相对位移列（future_rel）。评测在同样三张地图上进行，场景由 seed 1000–1049 固定。</p>
 <table>
 <tr><th>模型</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
@@ -77,7 +101,7 @@ a{color:var(--blue)}
 </table>
 <p>基线与 JEPA 均已跑完 seed 1000–1049，表中为<b>配对结果</b>：每格只统计两模型都有效的场景（40–50 个；无效集 = 热身阶段目标就已跑远、跟丢，与模型无关）。9 格均值基线 <b>255/57</b>、JEPA <b>321/70</b>，差 <b>+66 步 / +13 点</b>；9 格全部为正，每格 ATF 提升 +48 ~ +82 步；分档：near 272/63 → 347/77，mid 291/65 → 353/78，far 202/42 → 264/55。基线从 20 集的 266/58 回落到 255/57，JEPA 基本不变（319/69 → 321/70）。fdyn、sdrop 也已跑完 50 集（各自与基线按同 seed 配对）：<b>sdrop 253/56，与基线的配对差 −1 步 / −1 点，9 格中 6 格 ATF 略高、Town05 near / far 大幅低于基线，整体 ≈ 基线</b>；<b>fdyn 276/62，配对差 +20 步 / +5 点，9 格中 6 格为正、Town02 near 和 Town05 near 为负</b>，有小幅提升但方向不一致，远小于 JEPA 的 9/9 格 +66 步。</p>
 
-<h3>3.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
+<h3>4.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
 <tr><th>组</th><th>决策来源</th><th>执行</th><th>ATF / SR</th><th>说明</th></tr>
 <tr><td>A</td><td>专家控制器</td><td>真飞</td><td>500 / 100</td><td>上限</td></tr>
@@ -86,7 +110,7 @@ a{color:var(--blue)}
 <tr><td>D</td><td>模型</td><td>瞬移</td><td>223 / 46</td><td>只剩决策误差</td></tr>
 </table>
 
-<h3>3.3 开环 state 依赖度（训练集 150 帧）</h3>
+<h3>4.3 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
 <tr><td>基线（π0.5 + 压缩时序）</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
@@ -96,7 +120,7 @@ a{color:var(--blue)}
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
-<h3>3.4 基线 vs JEPA 失败分析（固定 seed 9 格 × 50 集，396 个配对场景）</h3>
+<h3>4.4 基线 vs JEPA 失败分析（固定 seed 9 格 × 50 集，396 个配对场景）</h3>
 <p><b>每集结局</b>（成功 = 跟满 200 步；失败按触发判据分：目标离光轴 &gt; 68°、斜距越界、或两者同时）：</p>
 <table>
 <tr><th>结局</th><th>基线（π0.5 + 压缩时序）</th><th>+JEPA</th></tr>
@@ -128,7 +152,15 @@ a{color:var(--blue)}
 <p><b>形态转移</b>（同一场景基线 → JEPA）：基线"直路飞慢"的 199 个场景里，JEPA 有 41 个跟满全程、116 个仍是飞慢；基线"横向漂出"的 95 个里，JEPA 跟满 23 个、38 个仍漂出；反向——基线跟满的 56 个场景里，JEPA 有 12 个变成飞慢、8 个变成漂出。即 JEPA 并没有消除某一类失败，而是把每类失败里的一部分场景整个救回来，以直路类居多。代表场景录像<span class="tag run">整理中</span>。</p>
 <p class="note">早期在随机场景上的扫描（基线与 JEPA 各 500 集）结论相同：失败以直路失速为主，Town10 以横向漂出为主，转弯大多能跟上；失败前帧 23.5% 车速 &gt; 8 m/s，高于训练集整体的 16%。</p>
 
-<h2 id="diag">4. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
+<h3>4.5 同事扰动旧批（数据 B）Town02 对照（同事几何、目标车 4 m/s，每格 50 集）</h3>
+<table>
+<tr><th>模型</th><th>训练数据</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th><th>开环 state 依赖</th></tr>
+<tr><td>cair_t02（我们 Town02 3 库）</td><td>A（Town02）</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td><td>—</td></tr>
+<tr><td>pert_t02（同事扰动 Town02 3 库）</td><td>B（Town02）</td><td class="neg">66 / 0</td><td class="neg">80 / 2</td><td class="neg">90 / 2</td><td>全部"距离拉开"</td><td>0.935</td></tr>
+</table>
+<p class="note">pert_t02 在目标车只开 4 m/s 时也追不上，且 state 依赖 0.935 比我们的模型更高：怀疑扰动数据的动作标签是"被扰动后的实际动作"而非"专家纠正指令"，模型学到的是顺着扰动走。已反馈同事；同事随后重采了数据 C（纠正标签，Town05，传输中）。注意此对照用的是 yaw 符号修正前的转换库，pert8 用修正后的库重训，待评。</p>
+
+<h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
 <div class="grid2">
 <div class="box"><b>测试 1 · JEPA 任务是否太简单</b><br>JEPA 损失（1−cos）：随机样本 0.408，复述当前帧 0.364，训好的模型 <b>0.147</b>。模型学到了东西，但 V-JEPA 对"静止 vs 运动"敏感，学到的多半是背景随自身运动的流动而非目标动态。</div>
 <div class="box"><b>测试 2 · 数据里有没有目标动态信号</b><br>1 s 时域：运动变化量 |m| &gt; 1 m 的帧占 24%，跟踪偏差 |d| &gt; 1 m 的帧占 61%（原作者数据 12% / 15%）。我们的数据有信号。</div>
@@ -136,7 +168,7 @@ a{color:var(--blue)}
 <div class="box"><b>fdyn 辅助头训练曲线</b><br>Huber 损失 0.244（起）→ 0.0039（15k）→ <b>0.0027</b>（30k）。换算：1 s 目标位移预测误差约 0.3 m，0.4 s 约 0.15 m——不看 state、只看图就能准确算出车相对自己的运动。但闭环没有提升。</div>
 </div>
 
-<h2 id="conclusion">5. 结论</h2>
+<h2 id="conclusion">6. 结论</h2>
 <ul>
 <li><b>JEPA 有效</b>：同一份数据、同一配方，只加"预测 1 s 后画面表征"的训练目标，固定 seed 9 格 × 50 集配对全部高于基线（255/57 → 321/70，+66 步 / +13 点），每档都有提升；推理结构与开销基本不变。</li>
 <li><b>其他两种改法弱得多</b>：state dropout ≈ 基线（253/56，配对差 −1/−1）；目标运动辅助头 fdyn 小幅提升（276/62，+20/+5）但 9 格中 3 格为负，不稳定。说明"任何未来监督都行"不成立——预测目标位姿收益小，预测画面表征收益大。</li>
@@ -145,7 +177,7 @@ a{color:var(--blue)}
 <li><b>待补</b>：所有模型各训一次，训练随机性未测，需要换 seed 复训基线标定可信区间。</li>
 </ul>
 
-<h2 id="next">6. 下一步</h2>
+<h2 id="next">7. 下一步</h2>
 <table>
 <tr><th>项</th><th>内容</th><th>状态</th></tr>
 <tr><td>固定 seed 9 格补到 50</td><td>四模型 9 格 × 50 集全部完成</td><td><span class="tag done">完成 12-06</span></td></tr>
@@ -162,7 +194,7 @@ a{color:var(--blue)}
 <tr><td>投稿</td><td>RSS 2027 Stage 1（6 页）12-04；IROS 2027 03-02</td><td></td></tr>
 </table>
 
-<h2 id="code">7. 代码与文档</h2>
+<h2 id="code">8. 代码与文档</h2>
 <ul>
 <li>仓库：<a href="https://github.com/DanGe19/UAV_Pi05">DanGe19/UAV_Pi05</a>，分支 carlaair-convert；JEPA 实现 commit <a href="https://github.com/DanGe19/UAV_Pi05/commit/0148a52">0148a52</a>；fdyn / sdrop / nostate 本次提交</li>
 <li>关键文件：<code>src/openpi/models_pytorch/pi0_pytorch_attention.py</code>（JEPA / fdyn / state dropout）、<code>jepa_head.py</code>、<code>fdyn_head.py</code>、<code>models/pi0_config.py</code>、<code>training/config.py</code>（各模型配置）、<code>add_future_rel_v1.py</code>（数据列）、<code>probe_future_dyn_v1.py</code>（探针）、<code>openloop_state_reliance_v1.py</code>（开环依赖度）</li>
