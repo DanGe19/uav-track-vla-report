@@ -75,7 +75,7 @@ a{color:var(--blue)}
 <tr><td>nostate</td><td>A</td><td style="text-align:left">训练与推理都不给 state</td><td><span class="tag">待评</span></td></tr>
 <tr><td>pi05_cair_v1_s2 / jepa_v1_s2</td><td>A</td><td style="text-align:left">同配方换 seed=2 复训，标定训练随机性</td><td><span class="tag run">基线已评 262/58；JEPA 评测中（4/9 格）</span></td></tr>
 <tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag run">训练中，约 12-20 完成</span></td></tr>
-<tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.5；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
+<tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.6；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert8_v1 / pert8_jepa_v1</td><td>B（8 库，yaw 修正后）</td><td style="text-align:left">基线 / JEPA 配方不变只换数据。标签含扰动已证实，评测优先级降低；保留作"错标签 vs 对标签"对照</td><td><span class="tag">已训完，待定</span></td></tr>
 <tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）</td><td><span class="tag">管线就绪，等 GPU（12-20）</span></td></tr>
 </table>
@@ -101,7 +101,17 @@ a{color:var(--blue)}
 </table>
 <p>基线与 JEPA 均已跑完 seed 1000–1049，表中为<b>配对结果</b>：每格只统计两模型都有效的场景（40–50 个；无效集 = 热身阶段目标就已跑远、跟丢，与模型无关）。9 格均值基线 <b>255/57</b>、JEPA <b>321/70</b>，差 <b>+66 步 / +13 点</b>；9 格全部为正，每格 ATF 提升 +48 ~ +82 步；分档：near 272/63 → 347/77，mid 291/65 → 353/78，far 202/42 → 264/55。基线从 20 集的 266/58 回落到 255/57，JEPA 基本不变（319/69 → 321/70）。fdyn、sdrop 也已跑完 50 集（各自与基线按同 seed 配对）：<b>sdrop 253/56，与基线的配对差 −1 步 / −1 点，9 格中 6 格 ATF 略高、Town05 near / far 大幅低于基线，整体 ≈ 基线</b>；<b>fdyn 276/62，配对差 +20 步 / +5 点，9 格中 6 格为正、Town02 near 和 Town05 near 为负</b>，有小幅提升但方向不一致，远小于 JEPA 的 9/9 格 +66 步。</p>
 
-<h3>4.2 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
+<h3>4.2 换 seed 复训（seed=2，配置完全不变）</h3>
+<p>主表里每个模型只训过一次。为了排除训练随机性，基线和 JEPA 各用 <code>seed=2</code> 从头重训一遍（数据、配方、步数都不变），再用同一批固定 seed（1000–1049）、同一口径评。<b>这张表单独列，不与 4.1 的主表合并或取平均。</b></p>
+<table>
+<tr><th>模型（seed=2）</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
+<tr><td>基线 s2（pi05_cair_v1_s2）</td><td>223/48</td><td>239/62</td><td>150/22</td><td>304/64</td><td>313/72</td><td>196/34</td><td>292/72</td><td>329/80</td><td>311/70</td><td><b>262 / 58</b></td></tr>
+<tr><td>+JEPA s2（pi05_cair_jepa_v1_s2）</td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td>192/42</td><td>342/74</td><td>370/76</td><td>238/48</td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td>—</td></tr>
+<tr><td>Δ JEPA s2 − 基线 s2（已完成格）</td><td>—</td><td>—</td><td class="pos">+42/+20</td><td class="pos">+38/+10</td><td class="pos">+57/+4</td><td class="pos">+42/+14</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+</table>
+<p class="note">截至 12-19：基线 s2 九格全部完成，9 格均值 262/58，与主表基线 255/57 相差 7 步 / 1 点，在评测噪声（约 7 步 / 4 点）之内——换训练 seed 对基线整体水平几乎没有影响。JEPA s2 已完成 4 格，4 格全部高于同 seed 基线（4 格均值 241/48 → 286/60，+45/+12）；其余 5 格预计 12-19 晚完成后补齐。开环动作损失（1200 样本）：JEPA s2 比主表基线低 10% / 21% / 20%（τ=0.1/0.5/0.9），与主表 JEPA 的 9% / 23% / 23% 一致；基线 s2 与主表基线只差 ±3%。seed=3 的两个模型训练中。</p>
+
+<h3>4.3 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
 <tr><th>组</th><th>决策来源</th><th>执行</th><th>ATF / SR</th><th>说明</th></tr>
 <tr><td>A</td><td>专家控制器</td><td>真飞</td><td>500 / 100</td><td>上限</td></tr>
@@ -110,7 +120,7 @@ a{color:var(--blue)}
 <tr><td>D</td><td>模型</td><td>瞬移</td><td>223 / 46</td><td>只剩决策误差</td></tr>
 </table>
 
-<h3>4.3 开环 state 依赖度（训练集 150 帧）</h3>
+<h3>4.4 开环 state 依赖度（训练集 150 帧）</h3>
 <table>
 <tr><th>模型</th><th>corr(pred, state)</th><th>state 置零后 corr(pred, label)</th><th>置零后速度保持率</th></tr>
 <tr><td>基线（π0.5 + 压缩时序）</td><td>0.904</td><td>0.896</td><td>22%</td></tr>
@@ -120,7 +130,7 @@ a{color:var(--blue)}
 </table>
 <p>四个模型给真实 state 时抄 state 的程度完全一样（0.90）；state 置零后速度都掉到 1/5——没有任何一个改法改变了动作通路对 state 的依赖。</p>
 
-<h3>4.4 基线 vs JEPA 失败分析（固定 seed 9 格 × 50 集，396 个配对场景）</h3>
+<h3>4.5 基线 vs JEPA 失败分析（固定 seed 9 格 × 50 集，396 个配对场景）</h3>
 <p><b>每集结局</b>（成功 = 跟满 200 步；失败按触发判据分：目标离光轴 &gt; 68°、斜距越界、或两者同时）：</p>
 <table>
 <tr><th>结局</th><th>基线（π0.5 + 压缩时序）</th><th>+JEPA</th></tr>
@@ -152,7 +162,7 @@ a{color:var(--blue)}
 <p><b>形态转移</b>（同一场景基线 → JEPA）：基线"直路飞慢"的 199 个场景里，JEPA 有 41 个跟满全程、116 个仍是飞慢；基线"横向漂出"的 95 个里，JEPA 跟满 23 个、38 个仍漂出；反向——基线跟满的 56 个场景里，JEPA 有 12 个变成飞慢、8 个变成漂出。即 JEPA 并没有消除某一类失败，而是把每类失败里的一部分场景整个救回来，以直路类居多。代表场景录像<span class="tag run">整理中</span>。</p>
 <p class="note">早期在随机场景上的扫描（基线与 JEPA 各 500 集）结论相同：失败以直路失速为主，Town10 以横向漂出为主，转弯大多能跟上；失败前帧 23.5% 车速 &gt; 8 m/s，高于训练集整体的 16%。</p>
 
-<h3>4.5 同事扰动旧批（数据 B）Town02 对照（同事几何、目标车 4 m/s，每格 50 集）</h3>
+<h3>4.6 同事扰动旧批（数据 B）Town02 对照（同事几何、目标车 4 m/s，每格 50 集）</h3>
 <table>
 <tr><th>模型</th><th>训练数据</th><th>near</th><th>mid</th><th>far</th><th>失败原因</th><th>开环 state 依赖</th></tr>
 <tr><td>cair_t02（我们 Town02 3 库）</td><td>A（Town02）</td><td>71 / 4</td><td>159 / 24</td><td>184 / 40</td><td>横向离轴跟丢</td><td>—</td></tr>
