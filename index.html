@@ -39,7 +39,7 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-19 · 固定 seed 9 格每格 50 集全部完成：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正），fdyn 276/62，sdrop 253/56；纯视觉模型已训完待评</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-21 · 主表：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正）；换 seed 复训复现：基线 s2 262/58，JEPA s2 314/69（+52/+11，ATF 9/9 格为正）；fdyn 276/62，sdrop 253/56</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#data">2 数据</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
@@ -73,11 +73,11 @@ a{color:var(--blue)}
 <tr><td>pi05_cair_jepa_v1（JEPA）</td><td>A</td><td style="text-align:left">基线 + JEPA 辅助损失，主表</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>sdrop / fdyn</td><td>A</td><td style="text-align:left">消融：训练时丢 state / 目标运动辅助头</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>nostate</td><td>A</td><td style="text-align:left">训练与推理都不给 state</td><td><span class="tag">待评</span></td></tr>
-<tr><td>pi05_cair_v1_s2 / jepa_v1_s2</td><td>A</td><td style="text-align:left">同配方换 seed=2 复训，标定训练随机性</td><td><span class="tag run">基线已评 262/58；JEPA 评测中（4/9 格）</span></td></tr>
-<tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag run">训练中，约 12-20 完成</span></td></tr>
+<tr><td>pi05_cair_v1_s2 / jepa_v1_s2</td><td>A</td><td style="text-align:left">同配方换 seed=2 复训，标定训练随机性</td><td><span class="tag done">已评：262/58 与 314/69</span></td></tr>
+<tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag">已训完，待评</span></td></tr>
 <tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.6；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert8_v1 / pert8_jepa_v1</td><td>B（8 库，yaw 修正后）</td><td style="text-align:left">基线 / JEPA 配方不变只换数据。标签含扰动已证实，评测优先级降低；保留作"错标签 vs 对标签"对照</td><td><span class="tag">已训完，待定</span></td></tr>
-<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）</td><td><span class="tag">管线就绪，等 GPU（12-20）</span></td></tr>
+<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集：近 72 + 中 116，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）</td><td><span class="tag run">数据已转完，待训</span></td></tr>
 </table>
 
 <h2 id="protocol">3. 评测口径</h2>
@@ -105,11 +105,12 @@ a{color:var(--blue)}
 <p>主表里每个模型只训过一次。为了排除训练随机性，基线和 JEPA 各用 <code>seed=2</code> 从头重训一遍（数据、配方、步数都不变），再用同一批固定 seed（1000–1049）、同一口径评。<b>这张表单独列，不与 4.1 的主表合并或取平均。</b></p>
 <table>
 <tr><th>模型（seed=2）</th><th colspan="3">Town02 near / mid / far</th><th colspan="3">Town05 near / mid / far</th><th colspan="3">Town10 near / mid / far</th><th>9 格均值</th></tr>
-<tr><td>基线 s2（pi05_cair_v1_s2）</td><td>223/48</td><td>239/62</td><td>150/22</td><td>304/64</td><td>313/72</td><td>196/34</td><td>292/72</td><td>329/80</td><td>311/70</td><td><b>262 / 58</b></td></tr>
-<tr><td>+JEPA s2（pi05_cair_jepa_v1_s2）</td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td>192/42</td><td>342/74</td><td>370/76</td><td>238/48</td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td><span class="tag run">评测中</span></td><td>—</td></tr>
-<tr><td>Δ JEPA s2 − 基线 s2（已完成格）</td><td>—</td><td>—</td><td class="pos">+42/+20</td><td class="pos">+38/+10</td><td class="pos">+57/+4</td><td class="pos">+42/+14</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>基线 s2（pi05_cair_v1_s2）<br><span class="note">每格 50 集</span></td><td>223/48</td><td>239/62</td><td>150/22</td><td>304/64</td><td>313/72</td><td>196/34</td><td>292/72</td><td>329/80</td><td>311/70</td><td>262 / 58</td></tr>
+<tr class="hi"><td>+JEPA s2（pi05_cair_jepa_v1_s2）<br><span class="note">每格 50 集</span></td><td>321/76</td><td>297/66</td><td>192/42</td><td>342/74</td><td>370/76</td><td>238/48</td><td>354/78</td><td>394/90</td><td>316/68</td><td>314 / 69</td></tr>
+<tr><td>Δ JEPA s2 − 基线 s2</td><td class="pos">+98/+28</td><td class="pos">+58/+4</td><td class="pos">+42/+20</td><td class="pos">+38/+10</td><td class="pos">+57/+4</td><td class="pos">+42/+14</td><td class="pos">+62/+6</td><td class="pos">+65/+10</td><td><span class="pos">+5</span>/<span class="neg">−2</span></td><td class="pos">+52 / +11</td></tr>
 </table>
-<p class="note">截至 12-19：基线 s2 九格全部完成，9 格均值 262/58，与主表基线 255/57 相差 7 步 / 1 点，在评测噪声（约 7 步 / 4 点）之内——换训练 seed 对基线整体水平几乎没有影响。JEPA s2 已完成 4 格，4 格全部高于同 seed 基线（4 格均值 241/48 → 286/60，+45/+12）；其余 5 格预计 12-19 晚完成后补齐。开环动作损失（1200 样本）：JEPA s2 比主表基线低 10% / 21% / 20%（τ=0.1/0.5/0.9），与主表 JEPA 的 9% / 23% / 23% 一致；基线 s2 与主表基线只差 ±3%。seed=3 的两个模型训练中。</p>
+<p>两个模型都在 12-19 跑完 9 格 × 50 集。<b>结论复现</b>：JEPA s2 的 ATF 在 9/9 格高于同 seed 基线，SR 8/9 格（Town10 far 低 2 点、ATF 仍高 5 步，在单格噪声内）；9 格均值 262/58 → 314/69，+52 步 / +11 点，与主表的 +66 / +13 方向一致、幅度相近。分档：near 273/61 → 339/76，mid 294/71 → 354/77，far 219/42 → 249/53。</p>
+<p>两次独立训练之间的差异很小：基线 255/57（seed 1）vs 262/58（seed 2），JEPA 321/70 vs 314/69，都只差 7 步 / 1 点，与评测噪声（约 7 步 / 4 点）同量级——训练随机性对两个模型的整体水平影响都不大，JEPA 的增益远大于它。开环动作损失（同一批 1200 个训练样本、同一噪声）也一致：JEPA s2 比主表基线低 10% / 21% / 20%（τ = 0.1 / 0.5 / 0.9），主表 JEPA 低 9% / 23% / 23%，基线 s2 与主表基线只差 ±3%。seed=3 的两个模型已训完（12-20），待评；评完后给出三次训练的均值 ± 标准差。</p>
 
 <h3>4.3 执行折扣阶梯（基线，Town05 far 固定 50 场景）</h3>
 <table>
@@ -184,7 +185,7 @@ a{color:var(--blue)}
 <li><b>其他两种改法弱得多</b>：state dropout ≈ 基线（253/56，配对差 −1/−1）；目标运动辅助头 fdyn 小幅提升（276/62，+20/+5）但 9 格中 3 格为负，不稳定。说明"任何未来监督都行"不成立——预测目标位姿收益小，预测画面表征收益大。</li>
 <li><b>信息在视觉里</b>：探针显示冻结视觉特征预测目标相对位移 R² 0.89（state 0.73），fdyn 辅助头误差约 0.3 m。</li>
 <li><b>机制未定（我们的假设）</b>：开环 state 依赖度 JEPA 与基线一样（0.90），收益出在闭环偏离后的状态；下一步做失败形态配对对比和"偏离帧"开环测试。</li>
-<li><b>待补</b>：所有模型各训一次，训练随机性未测，需要换 seed 复训基线标定可信区间。</li>
+<li><b>训练随机性已标定</b>：基线与 JEPA 各换 seed=2 重训（4.2），9 格均值 262/58 → 314/69（+52/+11），ATF 9/9 格为正；两个 seed 的基线相差 7 步、两个 JEPA 相差 7 步，均在评测噪声内。seed=3 已训完待评。</li>
 </ul>
 
 <h2 id="next">7. 下一步</h2>
@@ -197,10 +198,11 @@ a{color:var(--blue)}
 <tr><td>checkpoint 口径</td><td>四个推理服务（8007 基线、8010 JEPA、8012 fdyn、8008 sdrop）均为各自 30000 步</td><td><span class="tag done">已确认 12-05</span></td></tr>
 <tr><td>开环动作损失</td><td>同一批 320 个训练样本、同一噪声，比较两个 30000 ckpt 的动作流匹配损失（JEPA 只取动作项）：JEPA 在 τ = 0.1 / 0.5 / 0.9 下分别低 11% / 28% / 21%，65–69% 的样本更低，配对差为标准误的 5–6 倍——闭环提升有训练侧依据（样本来自训练集，衡量的是拟合而非泛化）</td><td><span class="tag done">已完成 12-05</span></td></tr>
 <tr><td>评测噪声标定（基线）</td><td>重起 8007（当前代码）后，基线在 Town05 far / near、Town10 far / near 四格用同一批 seed 再评一遍（12-07）。<b>格均值差</b>：−8/−9、+20/−5、+2/+2、+41/+17（ATF/SR），四格均值差 +14/+2；<b>单集</b>两次差的标准差 110–190 步，25–40% 的集成功/失败翻转。结论：固定 seed 不等于确定性回放，单格数字和逐集配对统计不能当证据；按单格 SD ≈ 14 步 / 8 点推算，9 格均值的模型间差噪声约 7 步 / 4 点，JEPA 的 +66 / +13 远在噪声之外，且每格 +48～+82 均超过观测到的最大单格噪声 41 步。新旧推理代码无系统差。</td><td><span class="tag done">已完成 12-07</span></td></tr>
-<tr><td>评测噪声标定（JEPA）</td><td>JEPA 在 Town05 far、Town10 near 两格同 seed 复评，确认其噪声量级与基线一致</td><td><span class="tag run">今晚跑</span></td></tr>
-<tr><td>基线复训</td><td>同配置换 seed 复训基线（44 h），标定训练随机性；训完用同一批固定 seed 评</td><td><span class="tag">等 GPU</span></td></tr>
+<tr><td>评测噪声标定（JEPA）</td><td>JEPA 在 Town05 far、Town10 near 两格同 seed 复评（12-08）：274/55 → 268/56，328/76 → 330/80，噪声量级与基线一致</td><td><span class="tag done">已完成 12-08</span></td></tr>
+<tr><td>换 seed 复训</td><td>基线与 JEPA 各换 seed=2 复训并评完 9 格（见 4.2）：262/58 与 314/69，结论复现。seed=3 两模型已训完（12-20），待评</td><td><span class="tag done">seed 2 完成 12-19</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作</td><td><span class="tag">采集方案待定</span></td></tr>
-<tr><td>同事扰动数据</td><td>同事新一批扰动数据已传完；重新训练基线 / JEPA 结构，在同口径下评</td><td><span class="tag">待训</span></td></tr>
+<tr><td>同事扰动数据</td><td>扰动旧批（B）训出的 pert8 两模型标签含扰动（见第 2 节），评测优先级降低；修复批（C）近/中两库已转完（12-19），GPU 空后训 pi05_fix_v1 / fix_jepa_v1</td><td><span class="tag run">待训</span></td></tr>
+<tr><td>未见城镇评测</td><td>Town01 / 03 / 04（所有训练数据都未见过；评测机 CarlaAir 可用图为 Town01–05、10HD）× 3 档，基线 s2 与 JEPA s2 各 50 集，看 JEPA 增益在未见城镇是否保持</td><td><span class="tag run">评测机空档即起</span></td></tr>
 <tr><td>投稿</td><td>RSS 2027 Stage 1（6 页）12-04；IROS 2027 03-02</td><td></td></tr>
 </table>
 
