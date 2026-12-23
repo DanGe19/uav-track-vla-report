@@ -45,7 +45,7 @@ a{color:var(--blue)}
 <a href="#setup">1 任务与设置</a><a href="#data">2 数据</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
 </div>
 
-<div class="key"><b>一句话</b>：π0.5 + 压缩时序（基线）在 CarlaAir 上已能跟车。在同一份数据上加 <b>JEPA 画面预测辅助损失</b>后，固定 seed 9 格<b>全部高于基线</b>，far 档提升最大；state dropout 与目标运动辅助头（fdyn）≈ 基线。诊断显示视觉主干里已有准确的目标运动信息，JEPA 的收益出在闭环偏离之后，机制待验证。</div>
+<div class="key"><b>一句话</b>：在同一份数据上给 π0.5 + 压缩时序（基线）加 <b>JEPA 画面预测辅助损失</b>，见过的城镇 9 格 ATF 全部高于基线，换 seed 重训后复现（+66 / +52 步）；到<b>未见城镇</b>两个模型都掉三分之一以上，JEPA 仍领先但优势约减半（+24 步）。目前最大的短板是<b>车加速时跟不上</b>，其次是未见城镇的转弯；下一步针对这两点改训练。</div>
 
 <h2 id="setup">1. 任务与设置</h2>
 <table>
