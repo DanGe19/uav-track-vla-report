@@ -34,6 +34,10 @@ ul{margin:4px 0 4px 20px;padding:0} li{margin:3px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:720px){.grid2{grid-template-columns:1fr}}
 a{color:var(--blue)}
+.vids{width:min(1200px,94vw);margin-left:50%;transform:translateX(-50%)}
+.vids h4{margin:34px 0 8px;font-size:17px}
+.vids video{display:block;width:100%;aspect-ratio:1492/720;background:#1c1f1c;border-radius:6px;margin:4px 0 18px}
+.vids .vcap{font-size:15px;margin-top:6px}
 </style>
 </head>
 <body><div class="wrap">
@@ -218,17 +222,44 @@ a{color:var(--blue)}
 </ul>
 
 <h3>4.9 失败录像（7 个场景，基线 s2 与 JEPA s2 各飞一次）</h3>
-<p>每段左为机载画面、右为追拍，下方曲线为车速、无人机速度、距离、离轴角；竖直红线为失败时刻，2 倍速播放。场景是特意挑的，且同一 seed 重飞结果会变，<b>只用来看失败长什么样，不代表胜负比例</b>。看黄色车速曲线：有几段会突然跳高，见 4.8 的更正。</p>
-<table>
-<tr><th style="width:12%">场景</th><th style="width:44%">基线 s2</th><th style="width:44%">JEPA s2</th></tr>
-<tr><td>Town03 近<br><span class="note">1061</span></td><td><video src='videos/base_s2_Town03_near_s1061.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>153 步，距离拉开</td><td>跟满 500 步（视频待补）</td></tr>
-<tr><td>Town03 近<br><span class="note">1050</span></td><td><video src='videos/base_s2_Town03_near_s1050.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>264 步，距离拉开（失败前车速突跳）</td><td><video src='videos/jepa_s2_Town03_near_s1050.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>跟满 500 步</td></tr>
-<tr><td>Town01 近<br><span class="note">1031</span></td><td><video src='videos/base_s2_Town01_near_s1031.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>284 步，离轴且过近</td><td><video src='videos/jepa_s2_Town01_near_s1031.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>跟满 500 步</td></tr>
-<tr><td>Town02 远<br><span class="note">1010</span></td><td><video src='videos/base_s2_Town02_far_s1010.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>362 步，距离拉开（接管时车速突跳）</td><td><video src='videos/jepa_s2_Town02_far_s1010.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>395 步，偏出画面</td></tr>
-<tr><td>Town03 中<br><span class="note">1043</span></td><td><video src='videos/base_s2_Town03_mid_s1043.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>跟满 500 步（反例：基线更久）</td><td><video src='videos/jepa_s2_Town03_mid_s1043.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>253 步，弯道处偏出画面</td></tr>
-<tr><td>Town03 远<br><span class="note">1000</span></td><td><video src='videos/base_s2_Town03_far_s1000.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>135 步，偏出画面</td><td><video src='videos/jepa_s2_Town03_far_s1000.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>123 步，偏出画面</td></tr>
-<tr><td>Town10 中<br><span class="note">1050</span></td><td><video src='videos/base_s2_Town10HD_mid_s1050.mp4' controls preload='none' playsinline style='width:100%;background:#1c1f1c;aspect-ratio:1492/720'></video><br>161 步，偏出画面</td><td>58 步，偏出画面（视频待补）</td></tr>
-</table>
+<p>每段视频是同一次飞行的两个视角：左为机载画面（模型的输入），右为旁观追拍（模型看不到）；下方曲线为车速、无人机速度、距离、离轴角；竖直红线为失败时刻，2 倍速播放。场景是特意挑的，且同一 seed 重飞结果会变，<b>只用来看失败长什么样，不代表胜负比例</b>。看黄色车速曲线：有几段会突然跳高，见 4.8 的更正。</p>
+<div class="vids">
+<h4>场景 1 · Town03 近（seed 1061）</h4>
+<div class="vcap"><b>基线 s2</b>：153 步，距离拉开</div>
+<video src="videos/base_s2_Town03_near_s1061.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：跟满 500 步（视频待补）</div>
+
+<h4>场景 2 · Town03 近（seed 1050）</h4>
+<div class="vcap"><b>基线 s2</b>：264 步，距离拉开（失败前车速突跳）</div>
+<video src="videos/base_s2_Town03_near_s1050.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：跟满 500 步</div>
+<video src="videos/jepa_s2_Town03_near_s1050.mp4" controls preload="metadata" playsinline></video>
+<h4>场景 3 · Town01 近（seed 1031）</h4>
+<div class="vcap"><b>基线 s2</b>：284 步，离轴且过近</div>
+<video src="videos/base_s2_Town01_near_s1031.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：跟满 500 步</div>
+<video src="videos/jepa_s2_Town01_near_s1031.mp4" controls preload="metadata" playsinline></video>
+<h4>场景 4 · Town02 远（seed 1010）</h4>
+<div class="vcap"><b>基线 s2</b>：362 步，距离拉开（接管时车速突跳）</div>
+<video src="videos/base_s2_Town02_far_s1010.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：395 步，偏出画面</div>
+<video src="videos/jepa_s2_Town02_far_s1010.mp4" controls preload="metadata" playsinline></video>
+<h4>场景 5 · Town03 中（seed 1043）</h4>
+<div class="vcap"><b>基线 s2</b>：跟满 500 步（反例：基线更久）</div>
+<video src="videos/base_s2_Town03_mid_s1043.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：253 步，弯道处偏出画面</div>
+<video src="videos/jepa_s2_Town03_mid_s1043.mp4" controls preload="metadata" playsinline></video>
+<h4>场景 6 · Town03 远（seed 1000）</h4>
+<div class="vcap"><b>基线 s2</b>：135 步，偏出画面</div>
+<video src="videos/base_s2_Town03_far_s1000.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：123 步，偏出画面</div>
+<video src="videos/jepa_s2_Town03_far_s1000.mp4" controls preload="metadata" playsinline></video>
+<h4>场景 7 · Town10 中（seed 1050）</h4>
+<div class="vcap"><b>基线 s2</b>：161 步，偏出画面</div>
+<video src="videos/base_s2_Town10HD_mid_s1050.mp4" controls preload="metadata" playsinline></video>
+<div class="vcap"><b>JEPA s2</b>：58 步，偏出画面（视频待补）</div>
+
+</div>
 
 <h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
 <div class="grid2">
