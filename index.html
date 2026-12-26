@@ -43,7 +43,7 @@ a{color:var(--blue)}
 <body><div class="wrap">
 
 <h1>UAV-Track VLA on CarlaAir · 进展总结</h1>
-<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-23 · 主表：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正）；换 seed 复训复现：基线 s2 262/58，JEPA s2 314/69（+52/+11，ATF 9/9 格为正）；fdyn 276/62，sdrop 253/56；未见城镇（Town01/03/04）：基线 s2 168/30，JEPA s2 192/36（+24/+5，7/9 格为正）</div>
+<div class="sub">π0.5 无人机跟车复现与改进 · 更新 2026-12-26 · 主表：基线 255/57，JEPA 321/70（+66/+13，9/9 格为正）；换 seed 复训复现：基线 s2 262/58，JEPA s2 314/69（+52/+11，ATF 9/9 格为正）；fdyn 276/62，sdrop 253/56；未见城镇（Town01/03/04）：基线 s2 168/30，JEPA s2 192/36（+24/+5，7/9 格为正）；路线回放（真实物理、同路线配对，Town05）：基线 s2 188/33，JEPA s2 214/45（+27/+11，148 对）</div>
 
 <div class="toc">
 <a href="#setup">1 任务与设置</a><a href="#data">2 数据</a><a href="#protocol">3 评测口径</a><a href="#results">4 结果</a><a href="#diag">5 诊断实验</a><a href="#conclusion">6 结论</a><a href="#next">7 下一步</a><a href="#code">8 代码</a>
@@ -273,6 +273,21 @@ a{color:var(--blue)}
 
 </div>
 
+<h3>4.10 路线回放评测（目标车真实物理 + 固定路线，Town05，seed 2 模型）</h3>
+<p>针对 4.8 的两个问题改了评测方式：目标车用真实物理（关闭混合物理模式，有正常的加减速，车速 3–11 m/s 随机变化，路口前减速），先把 60 条车的路线录下来，评测时逐帧回放，<b>两个模型追的是完全相同的路线和车速</b>，可以逐条配对。其他口径不变（瞬移执行、暂停推理、失败判据）。场景里只有目标车，没有干扰车，所以数字<b>不与 4.1 / 4.2 直接比较</b>。</p>
+<table>
+<tr><th>格</th><th>配对路线数</th><th>基线 s2 ATF / SR</th><th>JEPA s2 ATF / SR</th><th>差</th></tr>
+<tr><td>Town05 near</td><td>50</td><td>184 / 34</td><td>218 / 42</td><td class="pos">+34 / +8</td></tr>
+<tr><td>Town05 mid</td><td>48</td><td>209 / 38</td><td>210 / 46</td><td><span class="pos">+1</span> / <span class="pos">+8</span></td></tr>
+<tr><td>Town05 far</td><td>50</td><td>170 / 28</td><td>214 / 46</td><td class="pos">+44 / +18</td></tr>
+<tr class="hi"><td>合计</td><td>148</td><td>188 / 33</td><td>214 / 45</td><td class="pos">+27 / +11</td></tr>
+</table>
+<ul>
+<li><b>JEPA 的优势在同路线配对下仍然成立</b>：148 对里 ATF 平均高 27 步，自助法 95% 区间 [+12, +43]，不含 0；只有 JEPA 成功的路线 22 条，只有基线成功的 5 条，都成功 44，都失败 77。</li>
+<li>车有了真实加减速后，两个模型的绝对分数都比 4.2 低（基线 Town05 三格均值 271 → 188）。原因待分：真实加减速更难跟、路线更长（150 s）、没有干扰车、或 seed 2 模型本身。</li>
+<li>mid 档 ATF 差只有 1 步但 SR 差 8 点：JEPA 多跟过 200 步的路线更多，而跟满 500 步的没有更多。</li>
+</ul>
+
 <h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
 <div class="grid2">
 <div class="box"><b>测试 1 · JEPA 任务是否太简单</b><br>JEPA 损失（1−cos）：随机样本 0.408，复述当前帧 0.364，训好的模型 <b>0.147</b>。模型学到了东西，但 V-JEPA 对"静止 vs 运动"敏感，学到的多半是背景随自身运动的流动而非目标动态。</div>
@@ -305,7 +320,7 @@ a{color:var(--blue)}
 <tr><td>评测噪声标定（基线）</td><td>重起 8007（当前代码）后，基线在 Town05 far / near、Town10 far / near 四格用同一批 seed 再评一遍（12-07）。<b>格均值差</b>：−8/−9、+20/−5、+2/+2、+41/+17（ATF/SR），四格均值差 +14/+2；<b>单集</b>两次差的标准差 110–190 步，25–40% 的集成功/失败翻转。结论：固定 seed 不等于确定性回放，单格数字和逐集配对统计不能当证据；按单格 SD ≈ 14 步 / 8 点推算，9 格均值的模型间差噪声约 7 步 / 4 点，JEPA 的 +66 / +13 远在噪声之外，且每格 +48～+82 均超过观测到的最大单格噪声 41 步。新旧推理代码无系统差。</td><td><span class="tag done">已完成 12-07</span></td></tr>
 <tr><td>评测噪声标定（JEPA）</td><td>JEPA 在 Town05 far、Town10 near 两格同 seed 复评（12-08）：274/55 → 268/56，328/76 → 330/80，噪声量级与基线一致</td><td><span class="tag done">已完成 12-08</span></td></tr>
 <tr><td>换 seed 复训</td><td>基线与 JEPA 各换 seed=2 复训并评完 9 格（见 4.2）：262/58 与 314/69，结论复现。seed=3 两模型已训完（12-20），待评</td><td><span class="tag done">seed 2 完成 12-19</span></td></tr>
-<tr><td>目标车改用真实物理 + 固定路线</td><td>关闭混合物理模式，让目标车有真实的加减速；先把车的轨迹录下来，评测时逐帧回放，保证每个模型追的是同一条路线、同样的车速；先小规模对比车速曲线和两个模型的成绩，再决定是否重评、以及后续采集是否改用同一设置</td><td><span class="tag">待做</span></td></tr>
+<tr><td>目标车改用真实物理 + 固定路线</td><td>已实现（<code>record_routes_v1.py</code> / <code>eval_follow_cair_v14.py --replay</code>）：Town05 录了 norm（3–11 m/s）和 slow（≤5.8 m/s）两套各 60 条；基线 s2 与 JEPA s2 的 norm 结果见 4.10。接下来：C 模型与 A 的 Town05 对照模型追 slow 路线；先小规模对比车速曲线和两个模型的成绩，再决定是否重评、以及后续采集是否改用同一设置</td><td><span class="tag run">Town05 norm 完成 12-26</span></td></tr>
 <tr><td>加权训练</td><td>仍只用数据 A、不采新数据：给车加速、转弯的帧更大的损失权重，基线与 JEPA 各训一个，看直路飞慢和转弯失败是否减少</td><td><span class="tag">暂缓，先看目标车改用真实物理后的失败分布</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作；优先采“车突然提速、无人机已落后”和“快速转弯”（依据见 4.8）</td><td><span class="tag">采集方案待定</span></td></tr>
 <tr><td>同事扰动数据</td><td>扰动旧批（B）训出的 pert8 两模型标签含扰动（见第 2 节），评测优先级降低；修复批（C）近/中两库已转完（12-19），pi05_fix_v1 / fix_jepa_v1 已训完 30k 步，待评 Town05 三格；对照组（A 的 Town05 近+中，同配方）12-23 起训</td><td><span class="tag run">待评 / 对照训练中</span></td></tr>
