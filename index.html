@@ -94,8 +94,8 @@ a{color:var(--blue)}
 <tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag">已训完，待评</span></td></tr>
 <tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.6；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert8_v1 / pert8_jepa_v1</td><td>B（8 库，yaw 修正后）</td><td style="text-align:left">基线 / JEPA 配方不变只换数据。标签含扰动已证实，评测优先级降低；保留作"错标签 vs 对标签"对照</td><td><span class="tag">已训完，待定</span></td></tr>
-<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集：近 72 + 中 116，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）</td><td><span class="tag run">已训完，待评</span></td></tr>
-<tr><td>pi05_cair_t05nm_v1 / cair_jepa_t05nm_v1</td><td>A（仅 Town05 近 + 中 2 库）</td><td style="text-align:left">C 模型的对照：城镇和距离档与 C 一致，只差数据来源；配方不变</td><td><span class="tag run">训练中（12-23 起）</span></td></tr>
+<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集：近 72 + 中 116，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）。12-24 的固定 seed 评测误用了 A 的距离档（C 的斜距为 18.1/29.1/34.1 m），结果作废；改用 <code>fix_tiers_v1.json</code> 在回放协议下评</td><td><span class="tag run">回放评测中</span></td></tr>
+<tr><td>pi05_cair_t05nm_v1 / cair_jepa_t05nm_v1</td><td>A（仅 Town05 近 + 中 2 库）</td><td style="text-align:left">C 模型的对照：城镇和距离档与 C 一致，只差数据来源；配方不变</td><td><span class="tag">已训完（12-26），待评 slow 路线回放</span></td></tr>
 </table>
 
 <h2 id="protocol">3. 评测口径</h2>
@@ -323,12 +323,15 @@ a{color:var(--blue)}
 <tr><td>评测噪声标定（基线）</td><td>重起 8007（当前代码）后，基线在 Town05 far / near、Town10 far / near 四格用同一批 seed 再评一遍（12-07）。<b>格均值差</b>：−8/−9、+20/−5、+2/+2、+41/+17（ATF/SR），四格均值差 +14/+2；<b>单集</b>两次差的标准差 110–190 步，25–40% 的集成功/失败翻转。结论：固定 seed 不等于确定性回放，单格数字和逐集配对统计不能当证据；按单格 SD ≈ 14 步 / 8 点推算，9 格均值的模型间差噪声约 7 步 / 4 点，JEPA 的 +66 / +13 远在噪声之外，且每格 +48～+82 均超过观测到的最大单格噪声 41 步。新旧推理代码无系统差。</td><td><span class="tag done">已完成 12-07</span></td></tr>
 <tr><td>评测噪声标定（JEPA）</td><td>JEPA 在 Town05 far、Town10 near 两格同 seed 复评（12-08）：274/55 → 268/56，328/76 → 330/80，噪声量级与基线一致</td><td><span class="tag done">已完成 12-08</span></td></tr>
 <tr><td>换 seed 复训</td><td>基线与 JEPA 各换 seed=2 复训并评完 9 格（见 4.2）：262/58 与 314/69，结论复现。seed=3 两模型已训完（12-20），待评</td><td><span class="tag done">seed 2 完成 12-19</span></td></tr>
-<tr><td>目标车改用真实物理 + 固定路线</td><td>已实现（<code>record_routes_v1.py</code> / <code>eval_follow_cair_v14.py --replay</code>）：Town05 录了 norm（3–11 m/s）和 slow（≤5.8 m/s）两套各 60 条；基线 s2 与 JEPA s2 的 norm 结果见 4.10。接下来：C 模型与 A 的 Town05 对照模型追 slow 路线；先小规模对比车速曲线和两个模型的成绩，再决定是否重评、以及后续采集是否改用同一设置</td><td><span class="tag run">Town05 norm 完成 12-26</span></td></tr>
+<tr><td>目标车改用真实物理 + 固定路线</td><td>已实现（<code>record_routes_v1.py</code> / <code>eval_follow_cair_v14.py --replay</code>），基线 s2 与 JEPA s2 的首版结果见 4.10（当时只回放目标车、无干扰车）。12-27 起跑完整链 <code>replay_all_v1.sh</code>：重录 Town05 norm / slow 两套各 60 条，<b>整批 10 辆车一起录、一起回放</b>（9 辆干扰车，与数据 A 一致）；依次评 基线 s2 / JEPA s2（norm 三档）、A 对照 t05nm 两模型（slow 近/中）、C 模型 fix 两模型（slow 近/中，7 辆干扰车 + C 的距离档）、基线 s2 / JEPA s2（slow）。预计 12-29 跑完，之后加 4.11。再之后跑 <code>replay_lights_v1.sh</code>：目标车遵守红灯的 lights 路线集，检验“JEPA 在起停上是否更好”（数据 A 没有起停，此前无法检验）</td><td><span class="tag run">链运行中（12-27 03:14 起）</span></td></tr>
+
 <tr><td>加权训练</td><td>仍只用数据 A、不采新数据：给车加速、转弯的帧更大的损失权重，基线与 JEPA 各训一个，看直路飞慢和转弯失败是否减少</td><td><span class="tag">暂缓，先看目标车改用真实物理后的失败分布</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作；优先采“车突然提速、无人机已落后”和“快速转弯”（依据见 4.8）</td><td><span class="tag">采集方案待定</span></td></tr>
-<tr><td>同事扰动数据</td><td>扰动旧批（B）训出的 pert8 两模型标签含扰动（见第 2 节），评测优先级降低；修复批（C）近/中两库已转完（12-19），pi05_fix_v1 / fix_jepa_v1 已训完 30k 步，待评 Town05 三格；对照组（A 的 Town05 近+中，同配方）12-23 起训</td><td><span class="tag run">待评 / 对照训练中</span></td></tr>
+<tr><td>同事扰动数据</td><td>B 批标签含扰动，pert8 两模型搁置。C 批 188 集（近 72 / 中 116 / 远 0），12-1 后无新文件；车速锁死 ≈5.7 m/s、26–34% 时间停着、60% 停车时间在集首尾（见第 2 节给同事的建议）。fix 两模型与 A 对照 t05nm 两模型都已训完，在回放链里用 C 的距离档评；等同事期末结束（约 1-11）后把第 2 节一并发给他</td><td><span class="tag run">回放评测中</span></td></tr>
+
 <tr><td>未见城镇评测</td><td>Town01 / 03 / 04（所有训练数据都未见过；评测机 CarlaAir 可用图为 Town01–05、10HD）× 3 档，基线 s2 与 JEPA s2 各 50 集，结果见 4.7：168/30 vs 192/36，增益约减半</td><td><span class="tag done">完成 12-23</span></td></tr>
-<tr><td>投稿</td><td>RSS 2027 Stage 1（6 页）12-04；IROS 2027 03-02</td><td></td></tr>
+<tr><td>投稿</td><td>RSS 2027 摘要截止已过；目标 <b>IROS 2027</b>（截止 2027-03-02，Florence），落选可转 ICRA 2028。论文稿 12-26 起在 Overleaf 起草（英文全稿已写完一版，待逐段修改）；作者栏留给田老师填，Overleaf 已邀请 yonglin.tian@ia.ac.cn</td><td><span class="tag run">起草中</span></td></tr>
+<tr><td>可信度验证（第二轮）</td><td>文献里同类方法在 π0.5 操作任务上多为小增益甚至负迁移（What Matters for World Modeling in VLA：WM-Query 略降、WM-Align 掉 5%），我们 +66/+13 偏大，需排除做错的可能。<code>verify_jepa_v1.py</code> 六项数值检查：配置逐项比对、训练几何 / 推理几何下扰动未来 token 动作应不变、只对 L_jepa 反传时动作专家梯度应为 0、历史帧方向与 JEPA 目标帧方向、两对模型训练曲线最后 5k 步动作项损失</td><td><span class="tag">待在 156 上跑</span></td></tr>
 </table>
 
 <h2 id="code">8. 代码与文档</h2>
