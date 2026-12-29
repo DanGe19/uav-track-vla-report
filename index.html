@@ -80,7 +80,7 @@ a{color:var(--blue)}
 <tr><td>跟拍斜距（近 / 中 / 远）</td><td>8.9 / 13.5 / 26.7 m</td><td>18.1 / 29.1 / —（远档未到）</td><td>18.1 / 29.1 / 34.1 m</td></tr>
 <tr><td>目标车物理</td><td>无（交通管理器平移，限速变化处瞬间提速）</td><td>无瞬间提速</td><td>无瞬间提速</td></tr>
 </table>
-<p><b>A 的问题</b>：车不会在红灯前停（设置为闯红灯），高速段里有一部分是不合物理的瞬间提速。<b>C 的问题</b>：车速锁死在约 5.7 m/s、没有 6 m/s 以上的样本；停车很多，其中停下和起步的过渡是有价值的（正是车的运动在变化的时刻，也是模型最弱的地方），但停车时长的六成在一集的开头或结尾（不少集从第 20 秒左右停到结束），是起步前等待和采集没有及时结束造成的，对学跟踪没有帮助；一集中间几秒的停车（像红灯或路口让行）才是有价值的过渡。C 模型评测见 4.10（结果待核查后补）。两批数据的跟拍距离差一倍，评 C 模型必须用 C 自己的距离档（<code>fix_tiers_v1.json</code>）。</p>
+<p><b>A 的问题</b>：车不会在红灯前停（设置为闯红灯），高速段里有一部分是不合物理的瞬间提速。<b>C 的问题</b>：车速锁死在约 5.7 m/s、没有 6 m/s 以上的样本；停车很多，其中停下和起步的过渡是有价值的（正是车的运动在变化的时刻，也是模型最弱的地方），但停车时长的六成在一集的开头或结尾（不少集从第 20 秒左右停到结束），是起步前等待和采集没有及时结束造成的，对学跟踪没有帮助；一集中间几秒的停车（像红灯或路口让行）才是有价值的过渡。C 模型评测见 4.10(d)。两批数据的跟拍距离差一倍，评 C 模型必须用 C 自己的距离档（<code>fix_tiers_v1.json</code>）。</p>
 <p><b>给同事下一批采集的建议</b>：目标车速不锁定，在 3–12 m/s 之间随机变化并有正常加减速（关闭混合物理）；保留红灯，让车正常停和起步；车动起来再开始录，车停超过约 10 秒就结束该集（或采完剪掉开头结尾的静止段）；补远档；每场景车数与我们一致（10 辆）。</p>
 <p class="note">A 数据的车不停红灯，所以“停车起步”这类片段 A 里一次都没有，JEPA 在这类场景上是否更好尚未验证；下一步评测回放路线里加一套遵守红灯的，和 C 模型一起看。</p>
 <h3>各模型用的训练数据（每个模型只用一种数据，不混）</h3>
@@ -94,8 +94,8 @@ a{color:var(--blue)}
 <tr><td>pi05_cair_v1_s3 / jepa_v1_s3</td><td>A</td><td style="text-align:left">seed=3，第三次复训</td><td><span class="tag">已训完，待评</span></td></tr>
 <tr><td>pert_t02</td><td>B（仅 Town02 3 库，yaw 修正前）</td><td style="text-align:left">早期对照，见 4.6；结果极差，引出标签疑点</td><td><span class="tag done">已评</span></td></tr>
 <tr><td>pi05_pert8_v1 / pert8_jepa_v1</td><td>B（8 库，yaw 修正后）</td><td style="text-align:left">基线 / JEPA 配方不变只换数据。标签含扰动已证实，评测优先级降低；保留作"错标签 vs 对标签"对照</td><td><span class="tag">已训完，待定</span></td></tr>
-<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集：近 72 + 中 116，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）。12-24 的固定 seed 评测误用了 A 的距离档（C 的斜距为 18.1/29.1/34.1 m），结果作废；改用 <code>fix_tiers_v1.json</code> 在回放协议下评</td><td><span class="tag run">回放评测中</span></td></tr>
-<tr><td>pi05_cair_t05nm_v1 / cair_jepa_t05nm_v1</td><td>A（仅 Town05 近 + 中 2 库）</td><td style="text-align:left">C 模型的对照：城镇和距离档与 C 一致，只差数据来源；配方不变</td><td><span class="tag">已训完（12-26），待评 slow 路线回放</span></td></tr>
+<tr><td>pi05_fix_v1 / fix_jepa_v1</td><td>C（已到的 188 集：近 72 + 中 116，远距待补）</td><td style="text-align:left">基线 / JEPA 配方与 A 组完全一致，只换数据与 norm_stats；与 pert8 构成 2×2 对照（标签对错 × 有无 JEPA）。12-24 的固定 seed 评测误用了 A 的距离档（C 的斜距为 18.1/29.1/34.1 m），结果作废；改用 <code>fix_tiers_v1.json</code> 在回放协议下评</td><td><span class="tag">已评完（4.10d），98–100% 失败</span></td></tr>
+<tr><td>pi05_cair_t05nm_v1 / cair_jepa_t05nm_v1</td><td>A（仅 Town05 近 + 中 2 库）</td><td style="text-align:left">C 模型的对照：城镇和距离档与 C 一致，只差数据来源；配方不变</td><td><span class="tag">已评完（4.10b）</span></td></tr>
 </table>
 
 <h2 id="protocol">3. 评测口径</h2>
@@ -273,8 +273,32 @@ a{color:var(--blue)}
 </table>
 <ul>
 <li><b>第一次出现 JEPA 没有增益的情形</b>：99 对 ATF 差 −9.5，95% 区间 [−22, +3]，含 0，点估计偏负；只有 JEPA 成功 1 条，只有基线成功 6 条。</li>
-<li>这组和主结果差两件事：训练数据只有全量的 2/9（Town05 近 + 中，约 230 集），以及 slow 路线车速 ≤5.8 m/s、几乎不变速。哪一个是原因，由 5/5（全量 s2 模型追同一批 slow 路线，跑完待补）区分：全量模型在 slow 路线上若仍有增益，则是数据量的问题；若也没有，则是慢车没什么可预测的。</li>
-<li>这组模型原本是 C 模型（同事数据）的对照；C 模型在同一批路线上的结果另行核查后再写（两个 C 模型 ATF 都只有 60 左右、几乎全部在 10 s 内因距离超限失败，先排除几何配置问题再下结论）。</li>
+<li>这组和主结果差两件事：训练数据只有全量的 2/9（Town05 近 + 中，约 230 集），以及 slow 路线车速 ≤5.8 m/s、几乎不变速。哪一个是原因，由 (c)（全量 s2 模型追同一批 slow 路线）区分——结果是全量模型在 slow 路线上也没有增益，所以<b>原因是慢车，不是数据量</b>。</li>
+<li>这组模型原本是 C 模型（同事数据）的对照，C 模型的结果见 (d)。</li>
+</ul>
+<p><b>(c) 基线 s2 vs JEPA s2（全量数据，与 (a) 同两个模型），slow 路线</b></p>
+<table>
+<tr><th>格</th><th>配对路线数</th><th>基线 s2 ATF / SR</th><th>JEPA s2 ATF / SR</th><th>差</th></tr>
+<tr><td>Town05 near</td><td>50</td><td>130 / 20</td><td>112 / 16</td><td class="neg">−18 / −4</td></tr>
+<tr><td>Town05 mid</td><td>50</td><td>162 / 26</td><td>178 / 32</td><td class="pos">+16 / +6</td></tr>
+<tr class="hi"><td>合计</td><td>100</td><td>146 / 23</td><td>145 / 24</td><td>−1 / +1</td></tr>
+</table>
+<ul>
+<li>100 对 ATF 差 −0.9，95% 区间 [−15, +13]，含 0；只有 JEPA 成功 6 条，只有基线成功 5 条，都成功 18，都失败 71。<b>同一对模型，norm 路线 +31（区间全正），slow 路线 ≈0</b>。</li>
+<li>结合 (b)：无论训练数据是全量还是 2/9，在 slow 路线上 JEPA 都没有增益，所以 (b) 的无增益是慢车造成的。解释：车速 2.5–5.8 m/s、几乎不变速时，当前帧已经足以决定动作，预测 1 s 后的画面没有额外信息；车越快、变速越多，预判的价值越大。这与 (a) 三档的增益以及 4.1 中远档增益更大的趋势一致。</li>
+<li>slow 路线对两个模型都更难（norm 183/36 → slow 146/23，71% 两边都失败）：训练数据里的车基本是中速，2.5–5.8 m/s 是分布外，无人机容易冲过头。</li>
+</ul>
+<p><b>(d) C 模型（同事数据训练，fixB / fixJ 30k），slow 路线，C 自己的距离档，7 辆干扰车</b></p>
+<table>
+<tr><th>格</th><th>fixB（基线）ATF / SR</th><th>fixJ（JEPA）ATF / SR</th><th>同路线 t05nm 基线 ATF / SR</th></tr>
+<tr><td>Town05 near（C 档 13.4–27.2 m）</td><td>60 / 2</td><td>57 / 0</td><td>124 / 20</td></tr>
+<tr><td>Town05 mid（C 档 21.5–39.1 m）</td><td>66 / 0</td><td>71 / 2</td><td>171 / 38</td></tr>
+</table>
+<ul>
+<li>两个 C 模型 98–100% 失败，几乎全部在约 50 步（10 s）内因"距离超限"失败；JEPA 与否没有区别。比同路线的 A 对照模型（t05nm）低约 87 步 ATF。</li>
+<li>已排除评测口径的问题：用 A 的更宽距离限、或只按偏轴角判失败重新打分，ATF 完全不变；失败的原因是无人机在前 50 步内被车甩开 18 m 以上（t05nm 只落后 3–6 m），即模型根本没追上去。</li>
+<li>原因在数据，不在评测（详见第 2 节给同事的核查）：C 数据里无人机 25–28% 的帧速度 &lt;1 m/s（A 为 1%），跟拍距离固定在 18 m、一集内只变化 5 m（A 为 18–30 m），训练里几乎没有"车加速、无人机追赶"的样本；加上扰动段约一半帧的标签带着扰动本身的方向。C 数据需按第 2 节建议重采后再训。</li>
+<li>还要补一组 in-distribution 的检验：让目标车按 C 数据的方式跑（锁速 5.7 m/s、遵守红灯），评 C 模型和 t05nm 模型（<code>replay_cset_v1.sh</code>，待跑）。若 C 模型在这组上仍追不上，数据问题就确定无疑。</li>
 </ul>
 
 <h2 id="diag">5. 诊断实验（换监督目标之前做的三个验证 + fdyn 损失）</h2>
@@ -302,7 +326,7 @@ a{color:var(--blue)}
 <tr><th>项</th><th>内容</th><th>状态</th></tr>
 <tr><td>固定 seed 9 格补到 50</td><td>四模型 9 格 × 50 集全部完成</td><td><span class="tag done">完成 12-06</span></td></tr>
 <tr><td>模型 C · nostate</td><td>训练与推理都不给 state（纯视觉），已训完 30k 步；补测结束后评同一批 seed</td><td><span class="tag">待评</span></td></tr>
-<tr><td>失败录像</td><td>12-23 按同 seed 各飞一次拍的 7 组并排视频已撤下：同 seed 不是同一条路，并排会误导。改为从回放路线（4.10）里挑"只有 JEPA 成功 / 只有基线成功"的路线重拍，两个模型追逐帧相同的车流</td><td><span class="tag">待重拍（5/5 跑完后）</span></td>
+<tr><td>失败录像</td><td>12-23 按同 seed 各飞一次拍的 7 组并排视频已撤下：同 seed 不是同一条路，并排会误导。改为从回放路线（4.10）里挑"只有 JEPA 成功 / 只有基线成功"的路线重拍，两个模型追逐帧相同的车流</td><td><span class="tag">待重拍（cset 跑完后）</span></td>
 
 <tr><td colspan="3" style="text-align:left;background:#f3f6fa"><b>JEPA 增益的可信度核查</b>（+66 步 / +13 点远大于 JEPA-WAM 在操作任务上的 1–2 点，先排除评测与训练侧的偶然因素）</td></tr>
 <tr><td>checkpoint 口径</td><td>四个推理服务（8007 基线、8010 JEPA、8012 fdyn、8008 sdrop）均为各自 30000 步</td><td><span class="tag done">已确认 12-05</span></td></tr>
@@ -310,12 +334,12 @@ a{color:var(--blue)}
 <tr><td>评测噪声标定（基线）</td><td>重起 8007（当前代码）后，基线在 Town05 far / near、Town10 far / near 四格用同一批 seed 再评一遍（12-07）。<b>格均值差</b>：−8/−9、+20/−5、+2/+2、+41/+17（ATF/SR），四格均值差 +14/+2；<b>单集</b>两次差的标准差 110–190 步，25–40% 的集成功/失败翻转。结论：固定 seed 不等于确定性回放，单格数字和逐集配对统计不能当证据；按单格 SD ≈ 14 步 / 8 点推算，9 格均值的模型间差噪声约 7 步 / 4 点，JEPA 的 +66 / +13 远在噪声之外，且每格 +48～+82 均超过观测到的最大单格噪声 41 步。新旧推理代码无系统差。</td><td><span class="tag done">已完成 12-07</span></td></tr>
 <tr><td>评测噪声标定（JEPA）</td><td>JEPA 在 Town05 far、Town10 near 两格同 seed 复评（12-08）：274/55 → 268/56，328/76 → 330/80，噪声量级与基线一致</td><td><span class="tag done">已完成 12-08</span></td></tr>
 <tr><td>换 seed 复训</td><td>基线与 JEPA 各换 seed=2 复训并评完 9 格（见 4.2）：262/58 与 314/69，结论复现。seed=3 两模型已训完（12-20），待评</td><td><span class="tag done">seed 2 完成 12-19</span></td></tr>
-<tr><td>目标车改用真实物理 + 固定路线</td><td>已实现（<code>record_routes_v1.py</code> / <code>eval_follow_cair_v14.py --replay</code>）。第一版（只回放目标车）见 4.9；第二版整批 10 辆车一起录、一起回放，<code>replay_all_v1.sh</code> 五段：录路线 → 基线 s2 / JEPA s2 norm 三档（完成，4.10a）→ A 对照 t05nm slow 近/中（完成，4.10b）→ C 模型 slow 近/中（完成，待核查）→ 基线 s2 / JEPA s2 slow（跑中，预计 12-28 下午）。之后跑 <code>replay_lights_v1.sh</code>（目标车遵守红灯的路线集，检验起停场景）</td><td><span class="tag run">5/5 跑中</span></td></tr>
+<tr><td>目标车改用真实物理 + 固定路线</td><td>已实现（<code>record_routes_v1.py</code> / <code>eval_follow_cair_v14.py --replay</code>）。第一版（只回放目标车）见 4.9；第二版整批 10 辆车一起录、一起回放，<code>replay_all_v1.sh</code> 五段：录路线 → 基线 s2 / JEPA s2 norm 三档（完成，4.10a）→ A 对照 t05nm slow 近/中（完成，4.10b）→ C 模型 slow 近/中（完成，4.10d）→ 基线 s2 / JEPA s2 slow（完成，4.10c）。全链 12-28 15:08 结束。下一步 <code>replay_cset_v1.sh</code>：目标车按 C 数据方式跑（锁速 5.7 m/s + 遵守红灯），评 C 模型和 t05nm 模型；之后再考虑 lights 路线集</td><td><span class="tag">回放链完成；cset 待跑</span></td></tr>
 
 
 <tr><td>加权训练</td><td>仍只用数据 A、不采新数据：给车加速、转弯的帧更大的损失权重，基线与 JEPA 各训一个，看直路飞慢和转弯失败是否减少</td><td><span class="tag">暂缓，先看目标车改用真实物理后的失败分布</span></td></tr>
 <tr><td>变速数据</td><td>目标车 3–18 m/s、保留红绿灯起停、急弯；无人机专家记录纠正指令而非实际动作；优先采“车突然提速、无人机已落后”和“快速转弯”（依据见 4.8）</td><td><span class="tag">采集方案待定</span></td></tr>
-<tr><td>同事扰动数据</td><td>B 批标签含扰动，pert8 两模型搁置。C 批 188 集（近 72 / 中 116 / 远 0），12-1 后无新文件；车速锁死 ≈5.7 m/s、26–34% 时间停着、60% 停车时间在集首尾（见第 2 节给同事的建议）。fix 两模型与 A 对照 t05nm 两模型都已训完，在回放链里用 C 的距离档评；等同事期末结束（约 1-11）后把第 2 节一并发给他</td><td><span class="tag run">回放评测中</span></td></tr>
+<tr><td>同事扰动数据</td><td>B 批标签含扰动，pert8 两模型搁置。C 批 188 集（近 72 / 中 116 / 远 0），12-1 后无新文件；车速锁死 ≈5.7 m/s、26–34% 时间停着、60% 停车时间在集首尾（见第 2 节给同事的建议）。fix 两模型与 A 对照 t05nm 两模型都已训完并评完（4.10b/d）：C 模型 98–100% 失败，原因在数据覆盖和扰动标签；等同事期末结束（约 1-11）后把核查反馈发给他，建议重采</td><td><span class="tag">已评完，待反馈同事</span></td></tr>
 
 <tr><td>未见城镇评测</td><td>Town01 / 03 / 04（所有训练数据都未见过；评测机 CarlaAir 可用图为 Town01–05、10HD）× 3 档，基线 s2 与 JEPA s2 各 50 集，结果见 4.7：168/30 vs 192/36，增益约减半</td><td><span class="tag done">完成 12-23</span></td></tr>
 <tr><td>投稿</td><td>RSS 2027 摘要截止已过；目标 <b>IROS 2027</b>（截止 2027-03-02，Florence），落选可转 ICRA 2028。论文稿 12-26 起在 Overleaf 起草（英文全稿已写完一版，待逐段修改）；作者栏留给田老师填，Overleaf 已邀请 yonglin.tian@ia.ac.cn</td><td><span class="tag run">起草中</span></td></tr>
