@@ -83,6 +83,14 @@ a{color:var(--blue)}
 <p><b>A 的问题</b>：车不会在红灯前停（设置为闯红灯），高速段里有一部分是不合物理的瞬间提速。12-29 进一步核实：A 采集时交通管理器开着混合物理模式，车是运动学地沿路点挪动，25 Hz 位姿里 53% 的采样点车没动、其余点跳过去——车的位置是阶梯状的，没有油门/刹车过程。标签是无人机自己的位姿，不受影响；受影响的是画面里车的运动。<b>C 的问题</b>：车速锁死在约 5.7 m/s、没有 6 m/s 以上的样本；停车很多，其中停下和起步的过渡是有价值的（正是车的运动在变化的时刻，也是模型最弱的地方），但停车时长的六成在一集的开头或结尾（不少集从第 20 秒左右停到结束），是起步前等待和采集没有及时结束造成的，对学跟踪没有帮助；一集中间几秒的停车（像红灯或路口让行）才是有价值的过渡。C 模型评测见 4.9(d)。两批数据的跟拍距离差一倍，评 C 模型必须用 C 自己的距离档（<code>fix_tiers_v1.json</code>）。</p>
 <p><b>给同事下一批采集的建议</b>：目标车速不锁定，在 3–12 m/s 之间随机变化并有正常加减速（关闭混合物理）；保留红灯，让车正常停和起步；车动起来再开始录，车停超过约 10 秒就结束该集（或采完剪掉开头结尾的静止段）；补远档；每场景车数与我们一致（10 辆）。</p>
 <p class="note">A 数据的车不停红灯，所以“停车起步”这类片段 A 里一次都没有，JEPA 在这类场景上是否更好尚未验证；下一步评测回放路线里加一套遵守红灯的，和 C 模型一起看。</p>
+<h3>中途换指令采集（A-switch）试采，12-31</h3>
+<p>在 A2（有物理）采集脚本上加一步：每集以 60% 概率安排一次切换，起跑后 10–50 s 的窗口里等到<b>另一辆车进入画面</b>（相机视轴 60° 内、6–40 m、持续 0.6 s）就切换指令和跟随目标，专家随即飞向新车；切换信息（时刻、帧号、新旧颜色与指令、新目标当时距离）写在 <code>prompts/&lt;episode&gt;_switch.json</code>，每帧的目标 actor_id 本来就在 HDF5 里，转换时据此生成每帧指令。窗口内没等到就不切，作为普通集。试采两集成功切换（视频里切换前后 1 s 红框，标题行显示当前指令、目标颜色、到目标距离）；一集未切换作对照。正式采集排在 cset 回放之后，计划集长延到 75 s、窗口收到 10–40 s，保证切换后至少 25 s 跟新目标的数据。脚本 <code>drone_follow_capture_switch.py</code> / <code>collect_switch.py</code> / <code>make_switch_video_v1.py</code>。</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<figure style="margin:0"><video src="media_switch_demo/episode_2_switch.mp4" controls muted width="400"></video><figcaption>切换：黑车 → 棕车（50.0 s，新目标 23.5 m）</figcaption></figure>
+<figure style="margin:0"><video src="media_switch_demo/episode_3_switch.mp4" controls muted width="400"></video><figcaption>切换：见视频标注</figcaption></figure>
+<figure style="margin:0"><video src="media_switch_demo/episode_0_noswitch.mp4" controls muted width="400"></video><figcaption>对照：窗口内无其他车进入画面，未切换</figcaption></figure>
+</div>
+
 <h3>各模型用的训练数据（每个模型只用一种数据，不混）</h3>
 <table>
 <tr><th>模型</th><th>训练数据</th><th>说明</th><th>状态</th></tr>
